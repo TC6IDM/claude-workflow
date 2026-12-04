@@ -60,6 +60,16 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
 - It refuses a dirty working tree (ask the person: commit it with them, or stash
   it; never discard it), refuses without room in the budget, then makes the
   branch from `origin/main`. `--here` carries on an earlier sprint's branch.
+- **The PR is the sprint** (claude-workflow#14). Every PR body sprint.mjs writes
+  ends in a hidden `sprint-record` block (done with costs, passed over, handed
+  off, questions, the first reading). A `start` finds the person's open sprint
+  PR that checkpointed and was not ended, switches to its branch, merges
+  `origin/main` and carries the same sprint on: one Done list, usage from its
+  first start, the new start's flags on top. No state file is needed (another
+  machine, or one that expired). `--here` restores the same record;
+  `start --new` makes a fresh sprint and PR anyway; after `end` the next
+  `start` is a new sprint. A conflict merging main stops `start` with the
+  merge undone.
 - Put `--keep-going` when the person said "keep going". Pass `--autocompact`
   only when they said so. Run the session in auto mode or with the needed tools
   allowed: a permission prompt while nobody watches stalls the sprint.
