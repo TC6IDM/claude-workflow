@@ -106,7 +106,14 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    parent once its last sub-issue is closed.
 5. **After opening a PR and after a merge:** `work.mjs tidy` moves every closed
    issue's card to Done, closes parents whose sub-issues are all closed, and
-   archives done cards. The sprint runs it at its start too.
+   archives done cards, then updates the **Ready** column (`work.mjs ready`):
+   every card a sprint would pick up (open, `who:claude`, no `status:` label,
+   not a parent or the Inbox) moves from Todo to Ready, and a Ready card that
+   stopped qualifying goes back to Todo. In Progress, In Review and Done are
+   never touched. It needs a `Ready` option on the Status field, added once by
+   hand in the project's settings (rewriting the field's options through the API
+   can clear every card's Status); without it, it says so and does nothing.
+   The sprint runs `tidy` at its start too.
 6. **Only a live-site check left?** That counts as done: close it (or let the
    merge close it) with "{{NEEDS_LIVE_TEXT}}" in the note
    (`sprint.mjs finish N --needs-live`). Fixtures copied from real markup are
