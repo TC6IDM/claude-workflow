@@ -118,11 +118,12 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    The sprint runs `tidy` at its start too.
    **Awaiting decision is only for what still waits on a choice** (the owner,
    2026-12-06): a `type:decision` Claude prepared, or `status:needs-decision`,
-   until someone with write access comments a line starting "Decided". When
-   the answer comes, log its build as a sub-issue of the decision (the parent
-   then carries it, and closes with it); `ready` names every decision answered
-   with nothing building it. A decision answered and already built goes to In
-   Review.
+   until someone with write access comments a line starting "Decided". Then it
+   is ready to work on: `ready` takes off its `status:needs-decision` (and a
+   decision's `status:claude-part-done`) and moves it to **Ready**, and a sprint
+   builds it. A bigger build may be logged as sub-issues under the decision
+   instead (they are Ready; the decision is their parent). A decision answered
+   and already built goes to In Review.
    **A parent goes to In Review with its sub-issues** (the owner, 2026-12-06):
    once every open sub-issue is In Review (the rest closed), `ready` moves the
    parent there too, and `tidy` closes it when the merge closes the last one.
