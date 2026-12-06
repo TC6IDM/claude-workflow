@@ -43,6 +43,9 @@ node .claude/skills/{{PREFIX}}-issues/sync-board.mjs        # board fields from 
 **Many at once:** write them in the format of `create-issues.mjs` (`@@@ key`,
 `parent:`, `title:`, `labels:`, `milestone:` (a key from `MILESTONES`), `---`,
 body) and run `node .claude/skills/{{PREFIX}}-issues/create-issues.mjs <file.txt>`.
+  It puts each issue a sprint can take straight onto **Ready** (the owner: everything a sprint
+  will take is in Ready). One made with a bare `gh issue create`: run
+  `work.mjs ready <N>` right after.
 It validates labels and parents first, creates missing labels and milestones,
 makes parents before children, and is resumable (`<file>.created.json`).
 
