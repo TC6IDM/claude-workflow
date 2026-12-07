@@ -80,7 +80,7 @@ export function linkedRepoOf(labels) {
 export const BOARD = {
   title: REPO_NAME,
   template: { owner: OWNER, number: 2 },
-  status: ['Todo', 'In Progress', 'In Review', 'Done'],
+  status: ['Todo', 'Ready', 'Awaiting decision', 'In Progress', 'In Review', 'Done'],
   options: {
     Priority: ['P0', 'P1', 'P2', 'P3'],
     Size: ['S', 'M', 'L'],
@@ -88,11 +88,10 @@ export const BOARD = {
     Platform: [...Object.values(PLATFORM), 'Several', 'None'],
     Kind: ['Epic', 'Feature', 'Bug', 'Task', 'Research', 'Decision'],
   },
-  views: {
-    Now: `milestone:"${MILESTONE_ORDER[0]}" -kind:Epic`,
-    'Needs you': 'who:you,together -kind:Epic is:open',
-  },
-  dropViews: [],
+  // The views come from the template board (board-sync.mjs mirrors it; milestones in its filters map to
+  // this repo's). Pin a view's filter here only on purpose: { 'Needs you': 'who:you -kind:Epic is:open' }.
+  viewFilters: {},
+  dropViews: [],                                 // template views this repo does not want
 };
 
 // Board fields filled from labels by sync-board.mjs.

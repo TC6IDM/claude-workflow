@@ -14,13 +14,15 @@
 //      (every library change since the repo's main last synced).
 //    A repo already at this version, or one whose tests fail or whose merge conflicts, is left
 //    alone and reported (a failed one keeps its worktree for a look).
+// 3. Each repo's Project board is brought to the template board's views (board-sync.mjs,
+//    claude-workflow#20); what GitHub's API can't do is listed under BY HAND. --no-board skips it.
 // Never: a commit or push to a repo's main, a force-push, a merge of a PR. Repo-owned files
 // (config.mjs, SKILL.repo.md, settings.json) are never changed; a release that needs one says so.
 //
 // The commit guard (hooks/guard-rules.mjs) asks once for this whole command: that yes covers
 // every commit, push and PR it makes. --dry prints the plan and changes nothing (no question).
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +71,7 @@ say(`library: ${VERSION} at ${COMMIT}${dry ? ' (dry run: nothing below changes)'
 const { repos } = JSON.parse(readFileSync(join(HERE, 'repos.json'), 'utf8'));
 const only = opt('only') ? opt('only').split(',').map(s => s.trim().toLowerCase()) : null;
 const results = [];
+const boards = [];
 for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase()))) {
   const home = resolve(HERE, r.path);
   const tag = r.name;
@@ -101,6 +104,15 @@ for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase())))
   catch (e) { results.push([tag, `FAILED sync.mjs (worktree kept at ${dir}): ${String(e.stdout || e.message).split('\n').slice(-3).join(' ')}`]); continue; }
   try { run(process.execPath, ['--test', '.claude/tests/*.test.mjs'], dir); }
   catch (e) { results.push([tag, `FAILED its tests (worktree kept at ${dir}): ${String(e.stdout || '').split('\n').filter(l => /✖/.test(l)).slice(0, 5).join(' | ')}`]); continue; }
+  // The board, whatever the files say: a board can lag even when the scripts are current.
+  if (!flag('no-board')) {
+    const issuesDir = readdirSync(join(dir, '.claude', 'skills')).find(d => d.endsWith('-issues'));
+    const script = issuesDir && join(dir, '.claude', 'skills', issuesDir, 'board-sync.mjs');
+    if (script && existsSync(script)) {
+      try { boards.push([tag, run(process.execPath, [script], dir, { timeout: 5 * 60000 })]); }
+      catch (e) { boards.push([tag, `board-sync failed: ${String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-2).join(' ')}`]); }
+    }
+  }
   const changed = git(['status', '--porcelain'], dir);
   const unpushed = open ? Number(git(['rev-list', '--count', `origin/${branch}..HEAD`], dir)) : 0;
   if (!changed && !unpushed) { drop(); results.push([tag, open ? `${slug}#${open.number} already carries ${VERSION}` : `nothing to change`]); continue; }
@@ -130,4 +142,8 @@ for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase())))
 
 say('');
 for (const [tag, what] of results) say(`${tag}: ${what}`);
+if (boards.length) {
+  say('\nBoards (template → each repo; BY HAND lines need a browser: Claude in Chrome, or the person):');
+  for (const [tag, what] of boards) say(`\n${tag}:\n${what}`);
+}
 if (results.some(([, w]) => w.startsWith('FAILED'))) process.exit(3);

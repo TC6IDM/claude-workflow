@@ -93,19 +93,22 @@ sync-all.mjs     releases the library and syncs every repo in repos.json, behind
 ## Adding a repo
 
 1. In the repo, make a branch (a worktree beside the checkout keeps the owner's own branch untouched).
-2. `node sync.mjs <repo> --prefix <short name> --init [--design]` writes `config.mjs`, the SKILL.repo.md
-   files (and, with `--design`, the redesign skill's repo part, `scripts/layout.config.mjs` and the two
-   agents) from `templates/`. Fill them in; the repo's old values move into `config.mjs` (see the three
-   examples: Ride The Bus, PTrainr and EzAutoApply each did this on 2026-11-19).
-3. `node sync.mjs <repo> [--design]` again: renders both SKILL.md files and writes the lock.
-4. Run `node --test ".claude/tests/*.test.mjs"` in the repo.
-5. Wire `.claude/settings.json` like the others: the PreToolUse guard (`.claude/hooks/guard.mjs`), the PermissionRequest hook (`.claude/hooks/permission.mjs`, matcher `*`, `timeout` 1200: longer than its 15-minute wait), the
-   `sprint.mjs budget --hook`, `precompact`, `aftercompact` and `statusline` hooks, and the Inbox
-   `count --hook` on SessionStart. Paths do not change: the scripts land in `.claude/skills/<prefix>-issues`
-   and `<prefix>-sprint`.
-6. Add the CLAUDE.md section: render `templates/claude-md-section.md` (replace `{{PREFIX}}`, `{{WHERE}}`,
-   `{{PRIVACY}}` and the three `{{DESIGN_*}}` slots, as the three repos did).
-7. Delete the repo's old copies of the scripts, commit, open the PR.
+2. `node setup.mjs <repo> --prefix <short name> [--design] [--dry]`: the scripts (`sync.mjs --init`), the hooks and
+   status line merged into `.claude/settings.json`, the CLAUDE.md section, starter issue forms and the board-tidy
+   workflow, and the shared tests. It prints what is left.
+3. Fill in `config.mjs` (see `templates/config.template.mjs` and the three repos' own), then
+   `node setup.mjs <repo> --github`: labels, milestones, the board copied from the template board (every view,
+   column and field), the repo linked, the Inbox pinned, then `board-sync.mjs`.
+4. Do the BY HAND list it prints (Auto-add workflow, the `PROJECT_TOKEN` secret, any view's grouping and sort):
+   Claude in Chrome, or by hand. Then commit and open the PR, under the repo's own rules.
+5. Add the repo to `repos.json`, so `sync-all.mjs` keeps its scripts and its board in step.
+
+**Keeping boards in step.** The template board (`BOARD.template`, the main repo's) is the source of truth for the
+views. Refine a view there, then `sync-all.mjs` (or `board-sync.mjs` in one repo) mirrors it everywhere: views
+added, layouts, filters (milestones mapped to each repo's own) and the columns shown updated, missing fields made.
+A repo pins its own filter with `BOARD.viewFilters` and leaves a view out with `BOARD.dropViews`.
+Grouping, sorting and new Status columns on a board in use can't be set through GitHub's API: they come back as BY
+HAND lines with each view's link.
 
 `config.mjs` exports (see `templates/config.template.mjs`): `OWNER REPO_NAME REPO NAME PREFIX PROJECT
 PROJECT_URL PUBLIC_BOARD NEEDS_LIVE_TEXT DESIGN MILESTONES MILESTONE_ORDER PLATFORM LABELS LINKED_REPOS

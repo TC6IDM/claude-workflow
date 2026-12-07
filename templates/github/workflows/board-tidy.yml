@@ -1,0 +1,26 @@
+# After a merge: closed issues' cards to Done, parents whose sub-issues are all closed get closed,
+# and the Ready / Awaiting decision columns refreshed (work.mjs tidy, from claude-workflow).
+# Needs a PROJECT_TOKEN secret (a token with the project and repo scopes); without it the job does nothing.
+name: Board tidy
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tidy:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tidy the board
+        if: env.GH_TOKEN != ''
+        run: node .claude/skills/{{PREFIX}}-issues/work.mjs tidy

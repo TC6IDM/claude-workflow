@@ -68,7 +68,7 @@ Views:
 - **By platform:** `-kind:Epic is:open`, grouped by Platform (the part of the repo).
 - **My work:** `assignee:@me is:open -status:Done`, by milestone, hierarchy off.
 
-**Setting up or checking the board:** `node .claude/skills/{{PREFIX}}-issues/bootstrap.mjs [--dry]`
+**Setting up or checking the board:** `node .claude/skills/{{PREFIX}}-issues/bootstrap.mjs [--dry]` (a new repo: labels, milestones, a copy of the template board), then `node .claude/skills/{{PREFIX}}-issues/board-sync.mjs [--dry] [--prune]` to bring the board's views and fields to the template's (sync-all.mjs runs it for every repo). Its BY HAND lines need a browser: Claude in Chrome when the session has it, otherwise the person, or a session with Code Mode off (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0`, `claude --chrome`).
 makes the labels, milestones, board (a copy of `BOARD.template`, retuned to
 `BOARD` in `config.mjs`), the repo link, `PROJECT` and the pinned Inbox, and
 changes only what differs, so a re-run on a matching board does nothing.
