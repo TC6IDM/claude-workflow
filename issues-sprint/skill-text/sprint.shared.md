@@ -118,7 +118,8 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
    there is code, then `sprint.mjs handoff N --why "<what is built; what is
    left, for whom>"`: it pushes the commit (listed on the PR without `Fixes`,
    so the issue stays open), comments, labels it `status:claude-part-done` so no
-   sprint does it twice, and moves the card back to Todo. Nothing Claude can
+   sprint does it twice, and moves the card to Awaiting decision (a decision)
+   or Todo (anything else). Nothing Claude can
    prepare: hand off at once, naming the real-world step. `NOTHING LEFT`
    counts why each open issue was left, so the checkpoint can say what waits on whom.
 2. **Choose** the first one that fits. Skip it (`sprint.mjs skip N --why "…"`)
