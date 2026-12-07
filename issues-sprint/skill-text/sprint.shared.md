@@ -67,8 +67,10 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
   `origin/main` and carries the same sprint on: one Done list, usage from its
   first start, the new start's flags on top. No state file is needed (another
   machine, or one that expired). `--here` restores the same record;
-  `start --new` makes a fresh sprint and PR anyway; after `end` the next
-  `start` is a new sprint. A conflict merging main stops `start` with the
+  `start --new` makes a fresh sprint and PR anyway. An `end`ed sprint whose PR
+  is still open is carried on too (claude-workflow#15): never open a second sprint PR
+  beside one of the person's that is open; a new sprint starts only after its PR is
+  merged or closed, or with `--new` when the person asks for one. A conflict merging main stops `start` with the
   merge undone.
 - Put `--keep-going` when the person said "keep going". Pass `--autocompact`
   only when they said so. Run the session in auto mode or with the needed tools
