@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // One command to give a repo the whole workflow, the way the main repo has it (claude-workflow#20).
 //
-//   node setup.mjs <repo> [--prefix p] [--design] [--github] [--dry]
+//   node setup.mjs <repo> [--prefix p] [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales]
+//                         [--github] [--dry]
 //
 // 1. The scripts: sync.mjs --init on a repo with no config yet (config.mjs and the SKILL.repo.md
 //    files from templates/), otherwise sync.mjs.
@@ -18,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { EXTRAS } from './extras.mjs';
 import { mergeSettings, fill, sectionTokens, withSection } from './setup-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +27,7 @@ const args = process.argv.slice(2);
 const flag = n => args.includes(`--${n}`);
 const opt = n => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
 const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--prefix');
-if (!target) { console.log('usage: node setup.mjs <repo> [--prefix p] [--design] [--github] [--dry]'); process.exit(2); }
+if (!target) { console.log('usage: node setup.mjs <repo> [--prefix p] [--design] ' + EXTRAS.map(e => `[--${e.name}]`).join(' ') + ' [--github] [--dry]'); process.exit(2); }
 const REPO = resolve(target);
 const dry = flag('dry');
 const read = p => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
@@ -44,7 +46,7 @@ const fresh = !existsSync(cfgPath);
 
 say(`${dry ? '[dry] ' : ''}setting up ${REPO} (prefix ${PREFIX})`);
 // 1. scripts
-const syncArgs = [join(HERE, 'sync.mjs'), REPO, '--prefix', PREFIX, ...(flag('design') ? ['--design'] : []), ...(dry ? ['--dry'] : [])];
+const syncArgs = [join(HERE, 'sync.mjs'), REPO, '--prefix', PREFIX, ...(flag('design') ? ['--design'] : []), ...EXTRAS.filter(e => flag(e.name)).map(e => `--${e.name}`), ...(dry ? ['--dry'] : [])];
 try {
   if (fresh) say(node([...syncArgs, '--init']).trim().split('\n').slice(-3).map(l => '  ' + l).join('\n'));
   if (!dry) say(node(syncArgs).trim().split('\n').slice(-2).map(l => '  ' + l).join('\n'));
@@ -70,7 +72,8 @@ if (existing) {
 
 // 3. CLAUDE.md
 const claudePath = join(REPO, 'CLAUDE.md');
-const section = fill(read(join(HERE, 'templates', 'claude-md-section.md')), sectionTokens({ prefix: PREFIX, design: flag('design') || Boolean(cfg?.DESIGN) }));
+const extras = EXTRAS.filter(e => flag(e.name) || cfg?.[e.config]);
+const section = fill(read(join(HERE, 'templates', 'claude-md-section.md')), sectionTokens({ prefix: PREFIX, design: flag('design') || Boolean(cfg?.DESIGN), extras }));
 const { text, added } = withSection(existsSync(claudePath) ? read(claudePath) : '', section);
 if (added) { put(claudePath, text); say('  CLAUDE.md: the "Shared workflow library" section added (read it over)'); }
 else say('  CLAUDE.md: has the section already');
@@ -103,7 +106,8 @@ if (flag('github') && filled) {
 } else if (filled) left.push(`node setup.mjs ${target} --github (or bootstrap.mjs, then board-sync.mjs): labels, milestones, the board with every view and column, the Inbox`);
 
 left.push('on the board: Workflows → "Auto-add to project" on, for this repo (GitHub\'s API can\'t switch it on)');
-left.push(`a PROJECT_TOKEN secret (project and repo scopes) in the repo's Actions secrets, for the board-tidy workflow${slug ? `: https://github.com/${slug}/settings/secrets/actions` : ''}`);
+for (const e of extras) left.push(`.claude/skills/${PREFIX}-${e.name}: ${e.then}`);
+left.push(`a PROJECT_TOKEN secret (a classic token with the repo, project, read:org and read:discussion scopes; the same token can serve several repos) in the repo's Actions secrets, for the board-tidy workflow${slug ? `: https://github.com/${slug}/settings/secrets/actions` : ''}`);
 say('\nLeft by hand (BY HAND lines need a browser: a Claude session with Claude in Chrome does them; without it, the person, or a session with Code Mode off):');
 for (const l of left) say(`  - [ ] ${l}`);
 say('\nThen commit on a branch and open a PR (the repo\'s own rules for commits apply).');

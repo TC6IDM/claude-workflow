@@ -45,6 +45,10 @@ page, not the clock**: wait for the state's selector, then `document.fonts.ready
 A fixed sleep catches the wrong instant. The layout sweep's config lists how every state is
 reached: reuse those calls.
 
+For the whole product rather than one area, do not write your own: `capture-gen.mjs` and
+`capture-run.sh` in the redesign skill's `scripts/` photograph every page and dialog this repo lists
+in `capture.steps.js`, at every size and theme in `capture.config.mjs`.
+
 ## Taking the pictures
 
 Use the Playwright CLI. For a phone, open the session as a real phone (`isMobile: true,

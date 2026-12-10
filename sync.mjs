@@ -15,9 +15,16 @@
 //              pieces: SKILL.repo.md, scripts/layout.config.mjs and the two agents. Repos whose
 //              config.mjs exports DESIGN = true get it on every sync.
 //
+//   --ios-windows, --android-mac, --store-compliance, --locales  also install that optional skill
+//              (extras.mjs): its shared scripts and text on every sync, its config, SKILL.repo.md and
+//              agent once, from their templates. Once is enough: the lock remembers. Or switch it on in
+//              config.mjs (IOS_WINDOWS, ANDROID_MAC, STORE_COMPLIANCE, LOCALES_SKILL = true).
+//
 // The repo owns: <prefix>-issues/config.mjs, <prefix>-issues/SKILL.repo.md,
 // <prefix>-sprint/SKILL.repo.md, <prefix>-untangle/SKILL.repo.md (written from its template when missing), and with design: <prefix>-visual-redesign/SKILL.repo.md,
-// <prefix>-visual-redesign/scripts/layout.config.mjs, .claude/agents/<prefix>-{today-capture,visual-qa}.md. Everything else this script writes is shared: change it HERE.
+// <prefix>-visual-redesign/scripts/layout.config.mjs, .claude/agents/<prefix>-{today-capture,visual-qa}.md, scripts/capture.config.mjs and
+// scripts/capture.steps.js; with an optional skill: its SKILL.repo.md, the files extras.mjs lists as owned and its agents; and
+// .github/workflows/board-tidy.yml (written once, when missing). Everything else this script writes is shared: change it HERE.
 // The prefix is read from the repo's existing `<prefix>-issues` folder, or the lock, or --prefix.
 //
 // Pure Node, no packages: a sprint never depends on the network.
@@ -26,6 +33,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { EXTRAS } from './extras.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -129,9 +137,18 @@ if (cfg) {
   if (untangleSkill) put(relOf(join(UNTANGLE, 'SKILL.md')), untangleSkill);
 }
 
+// The board-tidy workflow: written when the repo has none, then the repo's own (#23).
+const tidyOwned = [[join(REPO, '.github', 'workflows', 'board-tidy.yml'), 'templates/github/workflows/board-tidy.yml']];
+if (cfg) for (const [p, tpl] of tidyOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('{{PREFIX}}', PREFIX));
+
 // ---- the visual-redesign method (design/) ----
 const designOn = flag('design') || cfg?.DESIGN === true || lock?.design === true;
+const captureOwned = [
+  [join(DESIGN, 'scripts', 'capture.config.mjs'), 'design/visual-redesign/scripts/capture.config.template.mjs'],
+  [join(DESIGN, 'scripts', 'capture.steps.js'), 'design/visual-redesign/scripts/capture.steps.template.js'],
+];
 const designOwned = [
+  ...captureOwned,
   [join(DESIGN, 'SKILL.repo.md'), 'templates/design.repo.template.md'],
   [join(DESIGN, 'scripts', 'layout.config.mjs'), 'design/visual-redesign/scripts/layout.config.template.mjs'],
   [join(CLAUDE, 'agents', `${PREFIX}-today-capture.md`), 'design/agents/today-capture.template.md'],
@@ -142,9 +159,11 @@ if (designOn) {
   const SRC = join(HERE, 'design', 'visual-redesign');
   for (const f of walk(join(SRC, 'references'))) put(relOf(join(DESIGN, 'references', f)), read(join(SRC, 'references', f)));
   for (const f of walk(join(SRC, 'scripts'))) {
-    if (f === 'layout.config.mjs') continue;
+    if (['layout.config.mjs', 'capture.config.mjs', 'capture.steps.js'].includes(f)) continue;
     put(relOf(join(DESIGN, 'scripts', f)), (f.endsWith('.mjs') || f.endsWith('.cjs')) ? read(join(SRC, 'scripts', f)) : read(join(SRC, 'scripts', f)));
   }
+  // The whole-app capture came later: a repo without its two files gets the templates on its next sync.
+  for (const [p, tpl] of captureOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
   if (flag('init')) for (const [p, tpl] of designOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
   const repoPart = join(DESIGN, 'SKILL.repo.md');
   const have = out.has(relOf(repoPart)) ? out.get(relOf(repoPart)) : existsSync(repoPart) ? read(repoPart) : null;
@@ -161,10 +180,47 @@ ${after.trim()}
 `);
   } else if (!have) console.log(`design: no ${relOf(repoPart)} yet: run with --design --init to write the repo-owned files.`);
 }
-const ownedAll = [...owned, ...untangleOwned, ...(designOn ? designOwned : [])];
+
+// ---- the optional skills, each a folder here: only for a repo that switches one on (extras.mjs) ----
+const extrasOn = EXTRAS.filter(e => flag(e.name) || cfg?.[e.config] === true || lock?.[e.lock] === true);
+const extraOwned = [];
+for (const e of extrasOn) {
+  const SRC = join(HERE, e.name), DIR = join(skillsDir, `${PREFIX}-${e.name}`);
+  const repoPart = join(DIR, 'SKILL.repo.md'), skill = join(DIR, 'SKILL.md');
+  // A repo that wrote its own skill under this name keeps it until its text is moved into SKILL.repo.md.
+  if (!existsSync(repoPart) && existsSync(skill) && !read(skill).includes('Generated by claude-workflow')) {
+    console.log(`${e.name}: left alone: ${relOf(skill)} is this repo's own. Move what is specific to this repo into ${relOf(repoPart)} (start from templates/${e.name}.repo.template.md), then sync again.`);
+    continue;
+  }
+  const mine = [
+    [repoPart, `templates/${e.name}.repo.template.md`],
+    ...e.owned.map(f => [join(DIR, f), `${e.name}/${f.replace(/(\.\w+)$/, '.template$1')}`]),
+    ...e.agents.map(a => [join(CLAUDE, 'agents', `${PREFIX}-${a}.md`), `${e.name}/agents/${a}.template.md`]),
+  ];
+  extraOwned.push(...mine);
+  const walk = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir) : []).flatMap(f => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f), base) : [join(dir, f).slice(base.length + 1)]));
+  for (const f of walk(join(SRC, 'skill'))) put(relOf(join(DIR, f)), read(join(SRC, 'skill', f)));
+  for (const [p, tpl] of mine) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
+  const [before, after = ''] = (out.get(relOf(repoPart)) ?? read(repoPart)).split('<!-- shared -->');
+  put(relOf(skill), `${before.trimEnd()}
+
+<!-- Generated by claude-workflow ${version}: edit SKILL.repo.md (this repo) or the package's ${e.name}/skill.shared.md (shared), not this file. -->
+
+${read(join(SRC, 'skill.shared.md')).trim().replaceAll('{{PREFIX}}', PREFIX)}
+
+${after.trim()}
+`);
+}
+const ownedAll = [...owned, ...untangleOwned, ...tidyOwned, ...(designOn ? designOwned : []), ...extraOwned];
 
 // ---- compare with what is there, and write ----
 const state = rel => { const p = join(REPO, rel); return existsSync(p) ? read(p) : null; };
+// A shared file edited in the repo since the last sync is overwritten: say so.
+const hand = [];
+if (lock) for (const [rel, h] of Object.entries(lock.files || {})) {
+  const now = state(rel);
+  if (now != null && sha(now) !== h) hand.push(rel);
+}
 const changes = [];
 for (const [rel, text] of out) {
   const now = state(rel);
@@ -172,15 +228,8 @@ for (const [rel, text] of out) {
   changes.push([now == null ? 'new' : 'changed', rel]);
   if (!dry) { mkdirSync(dirname(join(REPO, rel)), { recursive: true }); writeFileSync(join(REPO, rel), text); }
 }
-// A shared file edited in the repo since the last sync is overwritten: say so.
-const hand = [];
-if (lock) for (const [rel, h] of Object.entries(lock.files || {})) {
-  const now = state(rel);
-  if (now != null && sha(now) !== h) hand.push(rel);
-}
-
 const shared = Object.fromEntries([...out].filter(([rel]) => !ownedAll.some(([p]) => relOf(p) === rel)).map(([rel, t]) => [rel, sha(t)]));
-const newLock = { version, commit, prefix: PREFIX, design: designOn, syncedAt: new Date().toISOString().slice(0, 10), files: shared };
+const newLock = { version, commit, prefix: PREFIX, design: designOn, ...Object.fromEntries(extrasOn.map(e => [e.lock, true])), syncedAt: new Date().toISOString().slice(0, 10), files: shared };
 
 if (flag('check')) {
   for (const rel of hand) console.log(`edited in this repo since the last sync: ${rel}`);

@@ -21,6 +21,31 @@ export const GUARD_DENY = [];
 // false: only main, upstream and a sprint's strays ask; the owner's yes in chat plus allow rules cover the rest.
 export const GUARD_ASK_ALWAYS = false;
 
+export const DESIGN = false;                                    // true: every sync brings the visual-redesign method
+export const IOS_WINDOWS = false;                               // true: every sync brings the iOS-on-Windows skill (build an iOS app with no Mac)
+export const ANDROID_MAC = false;                               // true: the Android-on-a-Mac skill (set up, build and run in the emulator)
+export const STORE_COMPLIANCE = false;                          // true: the App Store and Google Play checklists, with their checker agent
+export const LOCALES_SKILL = false;                             // true: the translations skill (check, add and retire strings in every language), with its agent
+
+// What a finished issue's commit must pass: `sprint.mjs finish` runs each check whose `paths` (a pattern;
+// none = always) match a changed file, and refuses while one fails. Keep them short: minutes, not the full suite.
+//   [{ name: 'unit tests', paths: String.raw`^src/`, run: 'npm test', minutes: 10 }]
+export const CHECKS = [];
+// The label `finish --needs-device` (or --needs-live) puts on the issue, so the owed check is found after the merge;
+// `work.mjs device-pass N` swaps it for the second. null: no label.
+export const DEVICE_LABEL = null;                               // ['device:untested', 'fbca04', 'Built and tested; nobody has tried it on a real device yet']
+export const DEVICE_CHECKED_LABEL = ['device:checked', '0e8a16', 'Seen working on a real device'];
+
+// What blocked-sheet.mjs needs to write "What is blocked, and by what" into an issue. All optional.
+export const BLOCKED = {
+  issue: null,                                                  // the sheet's own issue; label it status:dashboard so it lists nothing about itself
+  owner: 'the owner',
+  who: { 'who:claude': 'Claude', 'who:you': 'the owner', 'who:together': 'together (a real device or an account)' },
+  issues: {},                                                   // issues that stand for a step outside the code: { 12: 'the store account (#12)' }
+  causes: [],                                                   // the same, read from a "Blocked by …" line: [{ re: 'app store connect', is: 'the store account (#12)' }]
+  labels: {},                                                   // labels that block by themselves: { 'post-launch': 'the launch' }
+};
+
 // Milestones, in the order a sprint works them. The key is what an issues file says after
 // `milestone:`; the first value is the title on GitHub.
 export const MILESTONES = {

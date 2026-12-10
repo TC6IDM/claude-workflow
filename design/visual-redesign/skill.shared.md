@@ -197,6 +197,7 @@ app screen), **high-end-visual-design**, **ui-ux-pro-max**, **awesome-design-md*
 | Script (`scripts/`) | Use |
 |---|---|
 | `layout-sweep.mjs` + `layout-core.mjs` | The layout sweep engine: loads each state at each size (phones as real touch phones) and reports the frame scrolling, controls or text off screen or clipped, overlapping controls, text spilling or printed on text, type under the floor, a font that missed `font: inherit`, and (for dialogs) off-screen, nested scrolling, content under or after the action row. It measures; it does not judge. The repo supplies its states in `layout.config.mjs` (`scripts/layout.config.template.mjs`). `ONLY=`, `SIZES=desk\|phone`, `SHOTS=1`, `CSS=` to try a fix or break something on purpose. |
+| `capture-gen.mjs` + `capture-run.sh` + `capture-core.js` | Photographs the whole product: every page and dialog, every role, theme and size, one JPEG each (a today set before a large redesign, or before and after). The repo supplies `capture.config.mjs` (sizes, roles, themes) and `capture.steps.js` (how each page is reached). `THEMES=`, `ROLES=`, `EXTRA=1`. |
 | `axe-sweep.mjs` | axe-core WCAG 2.2 AA over the same states, light and dark. |
 | `replace.cjs` | Exact, all-or-nothing, CRLF-safe text replacements (a spec file, never a heredoc). |
 

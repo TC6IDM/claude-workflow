@@ -31,14 +31,21 @@ OUT=<scratchpad>/layout SHOTS=1 node .claude/skills/__P__-visual-redesign/script
 It loads each state fresh (or resizes through the sizes, as the repo's config says) and prints
 grouped findings; `SHOTS=1` keeps a PNG of every state at every size in `OUT`. If the caller
 named the areas that changed, narrow it with `ONLY=<regex>`. Read the engine's header for the
-rest (`SIZES=`, `CSS=`, `SHOW_ALL=`).
+rest (`SIZES=`, `CSS=`, `SHOW_ALL=`). When text or layout direction changed, sweep again in the
+product's longest language and in a right-to-left one, if it has them. Asked for accessibility
+too: `npm install --prefix <scratchpad>/axe axe-core`, then `scripts/axe-sweep.mjs` with
+`AXE_CORE` at its `axe.min.js`. Stop your server when you are done.
 
 ## Verify before you report
 
 The sweep measures; it does not judge. For every distinct finding:
 
-- **Reproduce it in a real viewport** (a phone with `isMobile`/`hasTouch`), screenshot the
-  viewport, and **look at the image**. Zoom (`deviceScaleFactor` 4) for anything about a seam
+- **Reproduce it in a real viewport**, screenshot the viewport, and **look at the image**. A phone
+  needs a session of its own opened as one (`playwright-cli -s=phone open --mobile <url>`, or
+  `isMobile`/`hasTouch`): a resized window is a narrow desktop with `pointer: fine`, and the
+  touch-only rules never apply. Never judge from a full-page shot: it stitches sticky and fixed
+  elements into faults that are not there. Time shots off the page (`waitForSelector`,
+  `document.fonts.ready`), never a fixed sleep: a dialog caught mid-slide looks off screen. Zoom (`deviceScaleFactor` 4) for anything about a seam
   or a pixel.
 - **Find the cause**: the rule that wins (`getComputedStyle`; which selector applied), the
   element's real size, the layer or scroller involved. Name the file and the selector.
@@ -55,8 +62,18 @@ a number legible through a veil, an element covering its own headline at one vie
 
 ## What actually goes wrong
 
-(Fill in from the repo's own history: the faults that shipped at least once. Examples from the
-two projects: ambient layers composing into a smudge; loops that never share a t=0; numbers
+Look for these first; each one shipped at least once in a project that uses this method:
+
+- A generic rule written later beating the specific one (a dialog's `label { display: grid }`
+  stacking a radio over its words; `input { width: 100% }` stretching radios and checkboxes).
+- Two scroll areas in one sheet on a phone; fields showing under a sticky action bar.
+- A bar meant to sit at the bottom floating mid-page on a short page.
+- A `<select>` or one long word widening its card past a 320px screen; the page scrolling sideways.
+- A tab strip or row whose last item runs off the edge with nothing showing that it scrolls.
+- Names squeezed to a few characters in a narrow row beside a date and a button.
+- Right to left: Latin-only type pulling letters apart; typed names cut at the wrong end.
+
+(Add this repo's own, as they happen. More from the projects: ambient layers composing into a smudge; loops that never share a t=0; numbers
 legible behind a semi-transparent overlay; a fan or row that wraps into two half-fans;
 horizontal scroll on the frame; the longest currency or language overflowing a fitted box; a
 control bar breaking onto an extra row at certain widths; anything not drawn in the product's

@@ -63,11 +63,12 @@ The shared tests (`issues-sprint/tests/`) are copied into every repo and run the
 
 ## What is in it
 
-Two halves, each in its own folder, plus what they share:
+Two halves and four optional skills, each in its own folder, plus what they share:
 
 ```
 issues-sprint/   issues, Inbox, sprint, the commit guard, their tests, their SKILL text, and an example repo part
 design/          the visual-redesign method: skill text, references, sweep engine, agents, third-party skill list
+ios-windows/, android-mac/, store-compliance/, locales/   optional skills, for a repo that switches one on (extras.mjs)
 templates/       starting files for a new repo (config, SKILL.repo.md files, the CLAUDE.md section)
 sync.mjs         copies both halves into a repo; tests/ tests sync.mjs and the sweep engine
 sync-all.mjs     releases the library and syncs every repo in repos.json, behind one yes
@@ -77,12 +78,16 @@ sync-all.mjs     releases the library and syncs every repo in repos.json, behind
 
 | Path | What |
 |---|---|
-| `issues-sprint/issues/` | `create-issues`, `sync-board`, `work`, `inbox` (+ `inbox-rules`), `watch-video`, `bootstrap` (+ `board-plan`). The newest of the three copies (EzAutoApply's, which already had Ride The Bus's `--label`/`--external`/Fable lines and PTrainr's Inbox). |
-| `issues-sprint/sprint/` | `sprint.mjs`, `verdict.mjs`. `finish --needs-live` and `--needs-device` are the same flag. |
-| `issues-sprint/hooks/` | `guard.mjs` + `guard-rules.mjs`: the commit/push/merge rule as a PreToolUse hook; force-push denied; per-repo `GUARD_DENY` and `GUARD_ASK_ALWAYS` (below). `permission.mjs` + `permission-rules.mjs`: a PermissionRequest hook that, during a sprint, asks a permission prompt on the PR, waits 15 minutes for allow/deny from someone with write access, and answers it (no answer: deny, and the sprint skips the issue on purpose). |
+| `issues-sprint/issues/` | `create-issues`, `sync-board`, `work`, `inbox` (+ `inbox-rules`), `watch-video`, `bootstrap` (+ `board-plan`), `blocked-sheet` (writes what is blocked, and by what, into one issue; `BLOCKED` in the config). The newest of the three copies (EzAutoApply's, which already had Ride The Bus's `--label`/`--external`/Fable lines and PTrainr's Inbox). |
+| `issues-sprint/sprint/` | `sprint.mjs`, `verdict.mjs` (the rules, tested on their own; `tests/sprint-flow.test.mjs` runs the commands against a stand-in for GitHub). `finish --needs-live` and `--needs-device` are the same flag. |
+| `issues-sprint/hooks/` | `guard.mjs` + `guard-rules.mjs`: the commit/push/merge rule as a PreToolUse hook; force-push denied; per-repo `GUARD_DENY` and `GUARD_ASK_ALWAYS` (below). `permission.mjs` + `permission-rules.mjs`: a PermissionRequest hook that, during a sprint, asks a permission prompt on the PR, waits 15 minutes for allow/deny from someone with write access, and answers it (no answer: deny, and the sprint skips the issue on purpose). `stay-awake.mjs`: a SessionStart hook that keeps a Mac awake while a session is open. |
 | `issues-sprint/tests/` | 43 tests the three repos never had (guard, Inbox, sprint verdicts, board plan, config shape). |
 | `issues-sprint/skill-text/` | `workflow-sync.md`, the wholly shared `<prefix>-workflow-sync` skill (sync-all, step by step). `untangle.shared.md`, the method of the `<prefix>-untangle` skill: a read-only pass over one area that writes a decision log and logs each fix as an issue (the first step of caldoai/skills' Untangle Codebase, without its whole-repo refactor); the repo part says where the logs live and which labels and rules apply, and a repo without one gets `templates/untangle.repo.template.md` on its next sync. The shared text of the `<prefix>-issues` and `<prefix>-sprint` SKILL.md files, with `{{REPO}}`, `{{NAME}}`, `{{PREFIX}}`, `{{PROJECT_URL}}`, `{{NEEDS_LIVE_TEXT}}` filled from the repo's config. |
-| `design/visual-redesign/` | The redesign method: `skill.shared.md` (the loop), `references/` (comparison page, building, traps, audio auditions), `scripts/` (the layout sweep engine, the axe sweep, `replace.cjs`). |
+| `design/visual-redesign/` | The redesign method: `skill.shared.md` (the loop), `references/` (comparison page, building, traps, audio auditions), `scripts/` (the layout sweep engine, the axe sweep, the whole-app capture, `replace.cjs`). |
+| `ios-windows/` | iOS on Windows, for a repo that switches it on (`IOS_WINDOWS = true`, or `--ios-windows`): check the phone and the tools, build and install with xtool in WSL, compile with no phone, run the unit tests on Linux, and the setup guide with its failure table. The repo's own values are in its `ios.config.sh`. |
+| `android-mac/` | Android on a Mac (`ANDROID_MAC = true`, or `--android-mac`): `check.sh` (what is missing, with the command that fixes it), `setup.sh` (the SDK, the emulator and a phone, without Android Studio), `run.sh` (build, start the emulator, install, open) and the failure table. The repo's own values are in its `android.config.sh`. |
+| `store-compliance/` | The App Store and Google Play gate (`STORE_COMPLIANCE = true`, or `--store-compliance`): the general causes each store refuses or rejects an app for, the order to check them in, and a checker agent. The app's own checks, and a scanner if the repo has copied one in under its licence, are the repo's. |
+| `locales/` | Translations (`LOCALES_SKILL = true`, or `--locales`): `locales.mjs` checks, adds and retires strings in every language at once, and a translator agent. Where the files are is the repo's `locales.config.mjs`; the glossary is in its `SKILL.repo.md`. |
 | `design/agents/` | Starter `today-capture` and `visual-qa` agents (a repo fills in its servers and states). |
 | `design/third-party-skills.json`, `design/skills.mjs` | Which third-party design skills the method calls, by step, and unreviewed candidates. `node design/skills.mjs --repo <path>`. |
 | `templates/` | Starting `config.mjs`, the `SKILL.repo.md` files (issues, sprint, untangle), the design repo part, and the CLAUDE.md section. |
@@ -93,14 +98,16 @@ sync-all.mjs     releases the library and syncs every repo in repos.json, behind
 ## Adding a repo
 
 1. In the repo, make a branch (a worktree beside the checkout keeps the owner's own branch untouched).
-2. `node setup.mjs <repo> --prefix <short name> [--design] [--dry]`: the scripts (`sync.mjs --init`), the hooks and
+2. `node setup.mjs <repo> --prefix <short name> [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] [--dry]`: the scripts (`sync.mjs --init`), the hooks and
    status line merged into `.claude/settings.json`, the CLAUDE.md section, starter issue forms and the board-tidy
    workflow, and the shared tests. It prints what is left.
 3. Fill in `config.mjs` (see `templates/config.template.mjs` and the three repos' own), then
    `node setup.mjs <repo> --github`: labels, milestones, the board copied from the template board (every view,
    column and field), the repo linked, the Inbox pinned, then `board-sync.mjs`.
 4. Do the BY HAND list it prints (Auto-add workflow, the `PROJECT_TOKEN` secret, any view's grouping and sort):
-   Claude in Chrome, or by hand. Then commit and open the PR, under the repo's own rules.
+   Claude in Chrome, or by hand. The token is a classic one with the `repo`, `project`, `read:org` and
+   `read:discussion` scopes; one token can serve every repo. Adding a scope later is "Update token", not
+   "Regenerate", which changes its value. Then commit and open the PR, under the repo's own rules.
 5. Add the repo to `repos.json`, so `sync-all.mjs` keeps its scripts and its board in step.
 
 **Keeping boards in step.** The template board (`BOARD.template`, the main repo's) is the source of truth for the
@@ -110,9 +117,15 @@ A repo pins its own filter with `BOARD.viewFilters` and leaves a view out with `
 Grouping, sorting and new Status columns on a board in use can't be set through GitHub's API: they come back as BY
 HAND lines with each view's link.
 
+**What a sync adds to a repo set up earlier.** The board-tidy workflow when the repo has none, and, with the
+redesign method, starting `capture.config.mjs` and `capture.steps.js`: from then on they are the repo's own.
+`settings.json` is never touched by a sync, so a new hook (`stay-awake.mjs`) is switched on by running
+`setup.mjs <repo>` again: it adds only what is missing.
+
 `config.mjs` exports (see `templates/config.template.mjs`): `OWNER REPO_NAME REPO NAME PREFIX PROJECT
-PROJECT_URL PUBLIC_BOARD NEEDS_LIVE_TEXT DESIGN MILESTONES MILESTONE_ORDER PLATFORM LABELS LINKED_REPOS
-linkedRepoOf BOARD boardFields`, plus the guard's two options:
+PROJECT_URL PUBLIC_BOARD NEEDS_LIVE_TEXT DESIGN IOS_WINDOWS ANDROID_MAC STORE_COMPLIANCE LOCALES_SKILL CHECKS DEVICE_LABEL DEVICE_CHECKED_LABEL BLOCKED MILESTONES MILESTONE_ORDER PLATFORM LABELS LINKED_REPOS
+linkedRepoOf BOARD boardFields`. A config from before an option was added works without it. `CHECKS` (what a commit must pass before
+`finish`) and `DEVICE_LABEL` (an owed check on a real device stays findable after the merge) are worth filling in. The guard's two options:
 
 - `GUARD_DENY = [{ re: '<regex source>', reason }]`: commands always denied (Ride The Bus: the 40-minute
   math build and the 10-minute production build).

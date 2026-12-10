@@ -33,15 +33,15 @@ export function fill(text, tokens) {
   });
 }
 
-/** The CLAUDE.md section's slots for a repo: with or without the visual-redesign method. */
-export function sectionTokens({ prefix, design = false, where = 'https://github.com/TC6IDM/claude-workflow, public', privacy } = {}) {
+/** The CLAUDE.md section's slots for a repo: with or without the visual-redesign method, and the optional skills it has (`extras`, from extras.mjs). */
+export function sectionTokens({ prefix, design = false, extras = [], where = 'https://github.com/TC6IDM/claude-workflow, public', privacy } = {}) {
   return {
     PREFIX: prefix,
     WHERE: where,
     PRIVACY: privacy || 'claude-workflow is public: nothing about this repo\'s users, secrets, data or private details goes into it (files, issues, PRs or commit messages). This repo\'s own values stay in its config.mjs and SKILL.repo.md files. Describe a problem by its shape.',
-    DESIGN_LIST: design ? ', and the visual-redesign method (its references, sweep scripts)' : '',
-    DESIGN_FILES: design ? `, \`.claude/skills/${prefix}-visual-redesign/{references,scripts}\` except \`scripts/layout.config.mjs\`` : '',
-    DESIGN_OWN: design ? `, \`.claude/skills/${prefix}-visual-redesign/SKILL.repo.md\`, \`.../scripts/layout.config.mjs\` (how this repo reaches each state for the layout sweep) and the \`${prefix}-today-capture\` / \`${prefix}-visual-qa\` agents` : '',
+    DESIGN_LIST: `${design ? ', the visual-redesign method (its references, sweep and capture scripts)' : ''}${extras.map(e => `, ${e.about}`).join('')}`,
+    DESIGN_FILES: `${design ? `, \`.claude/skills/${prefix}-visual-redesign/{references,scripts}\` except \`scripts/layout.config.mjs\`, \`scripts/capture.config.mjs\` and \`scripts/capture.steps.js\`` : ''}${extras.map(e => `, \`.claude/skills/${prefix}-${e.name}/\`${e.owned.length ? ` except ${e.owned.map(f => `\`${f}\``).join(', ')}` : ''}`).join('')}`,
+    DESIGN_OWN: `${extras.map(e => `, \`.claude/skills/${prefix}-${e.name}/SKILL.repo.md\`${e.owned.map(f => ` and \`${f}\``).join('')}${e.agents.map(a => ` and the \`${prefix}-${a}\` agent`).join('')}`).join('')}${design ? `, \`.claude/skills/${prefix}-visual-redesign/SKILL.repo.md\`, \`.../scripts/layout.config.mjs\`, \`capture.config.mjs\` and \`capture.steps.js\` (how this repo reaches each state for the sweep and the capture) and the \`${prefix}-today-capture\` / \`${prefix}-visual-qa\` agents` : ''}`,
   };
 }
 

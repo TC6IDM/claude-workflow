@@ -1,0 +1,59 @@
+`references/ios-on-windows.md` is the setup, the reasons and the failure table; read it when anything
+below fails. This is a skill, not a subagent, on purpose: several steps need the person (an administrator
+prompt, unlocking the phone, tapping Trust, typing an Apple ID password), and a subagent cannot ask.
+What differs per repo is in `ios.config.sh` beside this file.
+
+## 1. Check (read-only, always first)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\{{PREFIX}}-ios-windows\check.ps1
+```
+
+Each line is `OK` or `FIX` with its command. Deal with every `FIX` before building:
+
+- **Administrator commands** (`usbipd unbind`, `netsh interface portproxy`, `New-NetFirewallRule`): give the
+  person the exact lines to paste. Do not run them elevated yourself: firewall and port changes are theirs.
+- **The phone** (plug in, unlock, Trust, Developer Mode): ask, then check again.
+- **`xtool auth login`**: the person types it in their own Ubuntu terminal. Never put an Apple ID password on
+  a command line or ask for it in chat.
+
+## 2. Build and install
+
+From Git Bash, with a long limit (the first build after an xtool or SDK change takes many minutes):
+
+```bash
+MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash -l "$(MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- wslpath -a "$(pwd -W)")/.claude/skills/{{PREFIX}}-ios-windows/build.sh" --sync
+```
+
+- `--sync` builds this checkout's iOS folder (unpushed changes included), the usual choice while working;
+  `--pull` builds what is on GitHub; neither builds the clone in Ubuntu as it stands.
+- `MSYS_NO_PATHCONV=1` stops Git Bash from rewriting the `/mnt/c` path.
+- Success is the line `INSTALLED`. Anything else: read the log it names and the guide's failure table.
+- **Without Liquid Glass**, only when the person asks how it looks on iOS 18 or older: put
+  `env NO_GLASS=1` before `bash`. The phone keeps that look until the next ordinary build; say so.
+- A compile error found here is a real one: fix it in the sources, and keep the fix valid for Xcode too.
+
+## 3. After installing
+
+- The person opens the app; `xtool launch` fails over this route. You cannot see the screen: ask.
+- The phone's log and crashes, with `USBMUXD_SOCKET_ADDRESS` set as `check.sh` prints it:
+  `timeout 15 idevicesyslog --no-colors | grep -i <app>`, and `idevicecrashreport -k -e <empty dir>`.
+
+## Without the iPhone (unplugged, away, or a sprint at night)
+
+iOS work never waits for the phone. Two checks need only WSL and xtool:
+
+```bash
+wsl -d Ubuntu -e bash -lc "cd <the repo under /mnt/c> && bash .claude/skills/{{PREFIX}}-ios-windows/test.sh --filter <Suite>"   # the logic, on Linux
+wsl -d Ubuntu -e bash -lc "cd <the repo under /mnt/c> && bash .claude/skills/{{PREFIX}}-ios-windows/compile.sh"                 # the whole app, screens included
+```
+
+`compile.sh` builds the app for the phone without installing it, so every SwiftUI view compiles. What still
+needs the phone is how it looks and what a tap does: say so, and never claim a screen was seen. UI tests
+(XCUITest) need a Mac either way.
+
+## Rules that always apply
+
+- Run the suites a change touches, and say which checks only a Mac can run.
+- Never set `TEST_ENV`'s variable for a build: xtool needs the screens.
+- Never point the app or a test at production, and never commit or push without the repo's own yes.

@@ -1,0 +1,223 @@
+// The sprint's commands end to end, in a throwaway repo with a local bare remote and a stand-in for gh
+// (CLAUDE_WORKFLOW_GH_STUB): a finish GitHub refuses half way, the writes that are saved, a red CI run,
+// a conflict with main, the repo's checks, and the device labels. Nothing here reaches GitHub.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+// The stand-in: answers the calls the sprint makes, writes each one down, and refuses those named in gh.json.
+const STUB = String.raw`
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+const dir = process.env.STUB_DIR, args = process.argv.slice(2), line = args.join(' ');
+const g = JSON.parse(readFileSync(dir + '/gh.json', 'utf8'));
+const save = () => writeFileSync(dir + '/gh.json', JSON.stringify(g));
+const val = name => args[args.indexOf(name) + 1];
+const out = v => { process.stdout.write(typeof v === 'string' ? v : JSON.stringify(v)); process.exit(0); };
+appendFileSync(dir + '/calls.log', line.replace(/\s+/g, ' ').slice(0, 260) + '\n');
+for (const r of g.refuse || []) if (r.times > 0 && new RegExp(r.re).test(line)) { r.times -= 1; save(); process.stderr.write('GraphQL: API rate limit already exceeded (secondary rate limit)'); process.exit(1); }
+const labels = list => list.map(name => ({ name }));
+const n = Number(args[2]);
+if (line === 'api user --jq .login') out('me');
+if (args[0] === 'pr' && args[1] === 'list') out(g.pr && !g.pr.merged ? [{ number: g.pr.number, url: g.pr.url, body: g.pr.body, headRefName: val('--head') || g.pr.head, labels: labels(g.pr.labels), updatedAt: '2026-01-01T00:00:00Z' }] : []);
+if (args[0] === 'pr' && args[1] === 'create') { g.pr = { number: 40, url: 'https://github.com/o/r/pull/40', body: readFileSync(val('--body-file'), 'utf8'), labels: [] }; save(); out(g.pr.url); }
+if (args[0] === 'pr' && args[1] === 'view') out({ comments: g.comments || [] });
+if (args[0] === 'issue' && args[1] === 'view') {
+  const i = g.issues[n], o = { number: n, title: i.title, state: i.state || 'OPEN', url: 'https://github.com/o/r/issues/' + n, body: i.body || '', labels: labels(i.labels || []), assignees: (i.assignees || []).map(login => ({ login })) };
+  if (args.includes('--jq')) out(o[val('--jq').slice(1)]);
+  out(o);
+}
+if (args[0] === 'issue' && args[1] === 'create') { g.made = args; save(); out('https://github.com/o/r/issues/77'); }
+if (args[0] === 'issue' && args[1] === 'edit') { const i = g.issues[n]; args.forEach((a, k) => { if (a === '--add-label') i.labels = [...(i.labels || []), args[k + 1]]; if (a === '--remove-label') i.labels = i.labels.filter(l => l !== args[k + 1]); if (a === '--add-assignee') i.assignees = ['me']; }); save(); out(''); }
+if (args[0] === 'issue' && args[1] === 'list') out(Object.entries(g.issues).filter(([, i]) => i.state !== 'CLOSED').map(([k, i]) => ({ number: Number(k), title: i.title, labels: labels(i.labels || []), milestone: null, assignees: (i.assignees || []).map(login => ({ login })) })));
+if (args[0] === 'api' && args.includes('PATCH')) { const f = args.find(a => a.startsWith('body=@')); g.pr.body = readFileSync(f.slice(6), 'utf8'); save(); out({}); }
+if (args[0] === 'api' && /issues\/\d+\/labels/.test(line)) {
+  const k = Number(line.match(/issues\/(\d+)\/labels/)[1]), at = g.pr && k === g.pr.number ? g.pr : g.issues[k];
+  if (args.includes('POST')) at.labels = [...(at.labels || []), args.find(a => a.startsWith('labels[]=')).slice(9)];
+  if (args.includes('DELETE')) at.labels = at.labels.filter(l => l !== decodeURIComponent(args.at(-1).split('/').at(-1)));
+  save(); out([]);
+}
+if (args[0] === 'api' && /check-runs/.test(line)) out({ check_runs: g.checks || [] });
+if (args[0] === 'project' && args[1] === 'item-list') out({ items: Object.keys(g.issues).map(k => ({ id: 'card' + k, size: 'S', content: { number: Number(k) } })) });
+if (args[0] === 'project' && args[1] === 'field-list') out({ fields: [{ id: 'usagefield', name: 'Usage %' }] });
+if (args[0] === 'project' && args[1] === 'view') out('project1');
+if (args[0] === 'api' && args[1] === 'graphql') {
+  const open = Object.entries(g.issues).filter(([, i]) => i.state !== 'CLOSED').map(([k, i]) => ({ number: Number(k), parent: null, assignees: { nodes: (i.assignees || []).map(login => ({ login })) }, subIssuesSummary: { total: 0, completed: 0 }, issueDependenciesSummary: { blockedBy: 0 } }));
+  const options = ['Todo', 'Ready', 'In Progress', 'In Review', 'Done'].map(name => ({ id: 'opt ' + name, name }));
+  const k = args.find(a => /^i=\d+$/.test(a));
+  if (k && /projectItems/.test(line)) out({ data: { user: { projectV2: { id: 'project1', field: { id: 'statusfield', options } } }, repository: { issue: { projectItems: { nodes: [{ id: 'card' + k.slice(2), isArchived: false, project: { number: 2 } }] } } } } });
+  if (/projectV2/.test(line)) out({ data: { user: { projectV2: { id: 'project1', field: { id: 'statusfield', options }, items: { pageInfo: { hasNextPage: false }, nodes: [] } } } } });
+  out({ data: { repository: { issues: { pageInfo: { hasNextPage: false }, nodes: open } } } });
+}
+out('');
+`;
+
+function setup({ issues, config = '' }) {
+  const base = mkdtempSync(join(tmpdir(), 'cw-flow-'));
+  const repo = join(base, 'repo'), temp = join(base, 'tmp');
+  mkdirSync(join(repo, '.claude'), { recursive: true });
+  mkdirSync(join(temp, 'demo-sprint'), { recursive: true });
+  const env = { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp, STUB_DIR: base, CLAUDE_WORKFLOW_GH_STUB: join(base, 'gh.mjs'), SPRINT_KEEP_AWAKE: '0',
+    GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.com' };
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'core.autocrlf=false', ...a], { cwd: repo, encoding: 'utf8', env }); if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}${r.stdout}`); return r.stdout.trim(); };
+  for (let k = 0; k < 2; k++) spawnSync(process.execPath, [join(ROOT, 'sync.mjs'), repo, '--prefix', 'demo', '--init'], { encoding: 'utf8' });
+  const cfg = join(repo, '.claude/skills/demo-issues/config.mjs');
+  let text = readFileSync(cfg, 'utf8').replace(/CHANGE-ME/g, 'r').replace(/PROJECT = ''/, "PROJECT = '2'");
+  for (const [name, value] of Object.entries(config || {})) text = text.replace(new RegExp(`(export const ${name} = )[^;]*;`), (_, a) => `${a}${value};`);
+  writeFileSync(cfg, text);
+  writeFileSync(join(base, 'gh.mjs'), STUB);
+  const gh = patch => { const at = join(base, 'gh.json'); const now = existsSync(at) ? JSON.parse(readFileSync(at, 'utf8')) : {}; if (patch) writeFileSync(at, JSON.stringify({ ...now, ...patch })); return { ...now, ...patch }; };
+  gh({ issues });
+  spawnSync('git', ['init', '--bare', '-b', 'main', join(base, 'origin.git')], { env });
+  git('init', '-b', 'main'); git('remote', 'add', 'origin', join(base, 'origin.git'));
+  git('config', 'core.autocrlf', 'false'); git('config', 'user.name', 'T'); git('config', 'user.email', 't@example.com');
+  git('add', '-A'); git('commit', '-m', 'start'); git('push', '-u', 'origin', 'main');
+  const stateFile = join(temp, 'demo-sprint/state.json');
+  const state = patch => { const now = JSON.parse(readFileSync(stateFile, 'utf8')); if (patch) writeFileSync(stateFile, JSON.stringify({ ...now, ...patch })); return { ...now, ...patch }; };
+  const node = script => (...a) => {
+    const soon = new Date(Date.now() + 3600e3).toISOString();
+    writeFileSync(join(temp, 'demo-sprint/statusline-usage.json'), JSON.stringify({ at: Date.now(), session: 10, weekly: 5, sessionResets: soon, weeklyResets: soon }));
+    writeFileSync(join(base, 'calls.log'), '');
+    const r = spawnSync(process.execPath, [join(repo, '.claude/skills', script), ...a], { cwd: repo, encoding: 'utf8', env, input: '' });
+    return { status: r.status, out: r.stdout + r.stderr, calls: readFileSync(join(base, 'calls.log'), 'utf8').split('\n').filter(Boolean) };
+  };
+  const commit = (name, message, body = 'x') => { mkdirSync(join(repo, name, '..'), { recursive: true }); writeFileSync(join(repo, name), body); git('add', '-A'); git('commit', '-m', message); };
+  return { base, repo, git, gh, state, commit, sprint: node('demo-sprint/sprint.mjs'), work: node('demo-issues/work.mjs'), done: () => rmSync(base, { recursive: true, force: true }) };
+}
+const two = () => ({ 5: { title: 'First', labels: ['who:claude', 'size:S'] }, 6: { title: 'Second', labels: ['who:claude', 'size:M'] }, 7: { title: 'Third', labels: ['who:claude', 'size:S'] } });
+
+test('a finish GitHub refuses half way loses nothing, and the writes that change nothing are not made (claude-workflow#13)', () => {
+  const t = setup({ issues: two() });
+  try {
+    let r = t.sprint('start', '--new');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /sprint on/);
+    r = t.sprint('begin', '5');
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /CLARIFY/, 'a size:S needs no clarify pass');
+    t.commit('a.txt', 'First (#5)');
+    // Every try at the card is refused: the issue is recorded, and the sprint carries on.
+    t.gh({ refuse: [{ re: 'item-edit.*statusfield', times: 3 }, { re: 'graphql.*projectItems', times: 3 }] });
+    r = t.sprint('finish', '5', '--note', 'built it');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OWED: #5 is committed and recorded/);
+    assert.match(r.out, /Next:/, 'the list still follows');
+    assert.ok(t.state().done[0].owed, 'kept for later');
+    assert.equal(t.gh().pr.number, 40, 'the PR was opened before the refusal');
+    assert.deepEqual(t.gh().pr.labels, ['sprint: running']);
+    const s = t.state(); s.done[0].owed.at = '2026-01-01T00:00:00Z'; t.state({ done: s.done }); t.gh({ refuse: [] });
+    r = t.sprint('next');
+    assert.match(r.out, /#5: caught up on GitHub/);
+    assert.equal(r.calls.filter(c => c.includes('Done, waiting for the merge')).length, 1, 'the note is posted once');
+    assert.equal(t.state().done[0].reviewed, true);
+    assert.ok(!t.state().done[0].owed);
+
+    // begin right after: the label is on and the body was just written, so neither is written again.
+    r = t.sprint('begin', '6');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /CLARIFY: #6/);
+    assert.ok(!r.calls.some(c => /PATCH|POST|DELETE|label create/.test(c)), r.calls.join('\n'));
+    assert.equal(t.state().bodyOwed, true);
+    // The hook writes the line once it is due, and only once.
+    t.state({ bodyAt: '2026-01-01T00:00:00Z' });
+    r = t.sprint('budget', '--hook');
+    assert.equal(r.calls.filter(c => /PATCH/.test(c)).length, 1);
+    assert.match(t.gh().pr.body, /Now working on:\*\* #6/);
+    assert.equal(t.sprint('budget', '--hook').calls.filter(c => /PATCH/.test(c)).length, 0);
+    // The second card move uses the ids kept from the first: no look-up.
+    t.commit('b.txt', 'Second (#6)');
+    r = t.sprint('finish', '6', '--note', 'built it too', '--rule', 'Look at the lock first');
+    assert.equal(r.status, 0, r.out);
+    assert.ok(r.calls.some(c => /item-edit --id card6 .*opt In Review/.test(c)), r.calls.join('\n'));
+    assert.ok(!r.calls.some(c => /graphql.*projectItems/.test(c)), 'the board is not read again to move the card');
+    assert.ok(!r.calls.some(c => /pr edit/.test(c)));
+    assert.match(t.gh().pr.body, /Fixes #5[\s\S]*Fixes #6/);
+    assert.match(t.gh().pr.body, /## Rules worth keeping\n- Look at the lock first \(from #6\)/);
+
+    // A red run on the checkpoint is said first, on every step until a commit lands (claude-workflow#12).
+    r = t.sprint('checkpoint', '--title', 'Two things');
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(t.gh().pr.labels, ['sprint: checkpoint']);
+    t.gh({ checks: [{ name: 'web', status: 'completed', conclusion: 'failure', started_at: '2026-01-01T00:00:00Z', html_url: 'https://ci/1' }] });
+    assert.match(t.sprint('budget').out, /CI FAILED: web https:\/\/ci\/1\nFix it before taking a new issue/);
+    assert.match(t.sprint('next').out, /CI FAILED/);
+    t.commit('c.txt', 'CI: the web job');
+    assert.doesNotMatch(t.sprint('next').out, /CI FAILED/);
+  } finally { t.done(); }
+});
+
+test('finish runs the repo\'s checks for what changed, and labels an owed device check (claude-workflow#6, #11)', () => {
+  const t = setup({ issues: two(), config: { CHECKS: "[{ name: 'web', paths: '^app/', run: 'node check.mjs' }]", DEVICE_LABEL: "['device:untested', 'fbca04', 'Not tried yet']" } });
+  try {
+    assert.equal(t.sprint('start', '--new').status, 0);
+    assert.equal(t.sprint('begin', '5').status, 0);
+    t.commit('app/x.js', 'First (#5)');
+    writeFileSync(join(t.repo, 'check.mjs'), "console.log('3 of 4 passed'); process.exit(1);");
+    t.git('add', '-A'); t.git('commit', '--amend', '--no-edit');
+    let r = t.sprint('finish', '5', '--note', 'n');
+    assert.equal(r.status, 9, r.out);
+    assert.match(r.out, /the check "web" failed[\s\S]*3 of 4 passed/);
+    assert.equal(t.state().done.length, 0, 'not finished');
+    writeFileSync(join(t.repo, 'check.mjs'), 'process.exit(0);');
+    t.git('add', '-A'); t.git('commit', '--amend', '--no-edit');
+    r = t.sprint('finish', '5', '--note', 'n', '--needs-device');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /check "web": passed/);
+    assert.match(r.out, /labelled device:untested/);
+    assert.ok(t.gh().issues[5].labels.includes('device:untested'));
+    // Tried, and it works: one label for the other. Tried, and it doesn't: a bug that names it.
+    assert.equal(t.work('device-pass', '5').status, 1, 'a note is needed');
+    r = t.work('device-fail', '5', '--note', 'iPhone: the button does nothing');
+    assert.equal(r.status, 0, r.out);
+    assert.match(t.gh().made.join(' '), /First: fails on a real device/);
+    assert.match(t.gh().made.join(' '), /Found while checking #5/);
+    assert.ok(t.gh().issues[5].labels.includes('device:untested'), 'still owed');
+    r = t.work('device-pass', '5', '--note', 'iPhone: works');
+    assert.equal(r.status, 0, r.out);
+    assert.ok(t.gh().issues[5].labels.includes('device:checked') && !t.gh().issues[5].labels.includes('device:untested'));
+  } finally { t.done(); }
+});
+
+test('without a device label or checks, finish is as it was', () => {
+  const t = setup({ issues: two() });
+  try {
+    t.sprint('start', '--new'); t.sprint('begin', '5'); t.commit('app/x.js', 'First (#5)');
+    const r = t.sprint('finish', '5', '--note', 'n', '--needs-device');
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /labelled|check "/);
+    assert.deepEqual(t.gh().issues[5].labels, ['who:claude', 'size:S']);
+    assert.equal(t.work('device-pass', '5', '--note', 'x').status, 1);
+  } finally { t.done(); }
+});
+
+test('start --here undoes a conflict with main and names the files; a lock-only one takes the newer (claude-workflow#16)', () => {
+  const t = setup({ issues: two() });
+  const lock = '.claude/workflow.lock.json';
+  const bump = version => { const at = join(t.repo, lock); writeFileSync(at, JSON.stringify({ ...JSON.parse(readFileSync(at, 'utf8')), version, syncedAt: version }, null, 2)); t.git('add', '-A'); t.git('commit', '-m', `sync ${version}`); };
+  try {
+    t.git('switch', '-c', 'sprint/one'); bump('9.1.0');
+    t.git('switch', 'main'); bump('9.2.0'); t.git('push');
+    t.git('switch', 'sprint/one');
+    let r = t.sprint('start', '--here');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /only \.claude\/workflow\.lock\.json conflicted, and the newer one \(main's\)/);
+    assert.equal(JSON.parse(readFileSync(join(t.repo, lock), 'utf8')).version, '9.2.0');
+    assert.equal(t.git('status', '--porcelain'), '');
+    t.sprint('end');
+
+    t.commit('a.txt', 'ours', 'ours\n');
+    t.git('switch', 'main'); t.commit('a.txt', 'theirs', 'theirs\n'); t.git('push');
+    t.git('switch', 'sprint/one');
+    const before = t.git('rev-parse', 'HEAD');
+    r = t.sprint('start', '--here');
+    assert.equal(r.status, 2, r.out);
+    assert.match(r.out, /conflicts in a\.txt\. The merge was undone/);
+    assert.equal(t.git('rev-parse', 'HEAD'), before);
+    assert.equal(t.git('status', '--porcelain'), '', 'no merge left half done');
+  } finally { t.done(); }
+});
