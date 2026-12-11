@@ -72,7 +72,7 @@ ios-windows/, android-mac/, store-compliance/, locales/   optional skills, for a
 templates/       starting files for a new repo (config, SKILL.repo.md files, the CLAUDE.md section)
 sync.mjs         copies both halves into a repo; tests/ tests sync.mjs and the sweep engine
 sync-all.mjs     releases the library and syncs every repo in repos.json, behind one yes
-.claude/skills/    workflow-sync: the release as a skill, for a session opened in this folder
+.claude/skills/    for a session opened in this folder: workflow-sync (the release), setup-repo (a repo's first setup)
 ```
 
 
@@ -93,9 +93,13 @@ sync-all.mjs     releases the library and syncs every repo in repos.json, behind
 | `templates/` | Starting `config.mjs`, the `SKILL.repo.md` files (issues, sprint, untangle), the design repo part, and the CLAUDE.md section. |
 | `issues-sprint/examples/ezautoapply/` | EzAutoApply's repo-owned SKILL parts, as split from its old SKILL.md files. |
 | `.claude/skills/workflow-sync/` | The release (`sync-all.mjs`, one yes) as a skill for a Claude session opened in this folder: "sync all" here does what each repo's `<prefix>-workflow-sync` does from inside a repo. Not synced into the repos. |
+| `.claude/skills/setup-repo/` | "Adding a repo" as a skill for a session opened in this folder. Not synced into the repos. |
 | `tests/` | `sync` and the layout sweep (it plants defects in fixture pages and checks the sweep reports them). `npm test`. |
 
 ## Adding a repo
+
+Open Claude Code in this folder and say "set up <repo>": the `setup-repo` skill does these steps, asks for the
+choices once, and stops for a yes before it writes to GitHub and before it commits. By hand:
 
 1. In the repo, make a branch (a worktree beside the checkout keeps the owner's own branch untouched).
 2. `node setup.mjs <repo> --prefix <short name> [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] [--dry]`: the scripts (`sync.mjs --init`), the hooks and

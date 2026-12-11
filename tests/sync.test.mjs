@@ -54,6 +54,13 @@ test('--init writes the repo-owned files, a second sync renders both SKILL.md fi
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
+test('the skills for a session opened in the library have a name and a description Claude Code can read', () => {
+  for (const s of ['workflow-sync', 'setup-repo']) {
+    const text = readFileSync(join(ROOT, '.claude/skills', s, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+    assert.match(text, new RegExp(`^---\\nname: ${s}\\ndescription: '[^'\\n]+'\\n---\\n`), s);
+  }
+});
+
 test('the repo\'s own files survive a sync, and --check notices an edited shared file', () => {
   const repo = freshRepo();
   try {
