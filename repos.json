@@ -3,6 +3,7 @@
   "repos": [
     { "name": "PTrainr", "path": "../PTrainer/PTrainer" },
     { "name": "Ride The Bus", "path": "../Ride-The-Bus-monorepo" },
-    { "name": "EzAutoApply", "path": "../EzAutoApply" }
+    { "name": "EzAutoApply", "path": "../EzAutoApply" },
+    { "name": "Multi-MP3", "path": "../Multi-MP3" }
   ]
 }

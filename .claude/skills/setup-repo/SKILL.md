@@ -82,6 +82,9 @@ board with its views, columns and fields, links the repo, writes `PROJECT` into 
 
 Then run `node setup.mjs <repo>` once more (the generated files now name the board) and, in the repo,
 `node .claude/skills/<p>-issues/sync-board.mjs` (the open issues join the board, with fields filled from labels).
+**The Inbox reads like every other repo's.** Its title and text come from `inboxIssue` (`inbox-rules.mjs`); set the
+repo's `INBOX` example and `keepOut` in `config.mjs` before this step. A repo that already had an Inbox:
+`node .claude/skills/<p>-issues/inbox.mjs format --dry`, show the person the change, then run it without `--dry`.
 Existing issues keep their labels. Offer to label them in the new format; don't do it unasked.
 
 ## 5. What needs a browser, and the token

@@ -127,7 +127,7 @@ redesign method, starting `capture.config.mjs` and `capture.steps.js`: from then
 `setup.mjs <repo>` again: it adds only what is missing.
 
 `config.mjs` exports (see `templates/config.template.mjs`): `OWNER REPO_NAME REPO NAME PREFIX PROJECT
-PROJECT_URL PUBLIC_BOARD NEEDS_LIVE_TEXT DESIGN IOS_WINDOWS ANDROID_MAC STORE_COMPLIANCE LOCALES_SKILL CHECKS DEVICE_LABEL DEVICE_CHECKED_LABEL BLOCKED MILESTONES MILESTONE_ORDER PLATFORM LABELS LINKED_REPOS
+PROJECT_URL PUBLIC_BOARD INBOX NEEDS_LIVE_TEXT DESIGN IOS_WINDOWS ANDROID_MAC STORE_COMPLIANCE LOCALES_SKILL CHECKS DEVICE_LABEL DEVICE_CHECKED_LABEL BLOCKED MILESTONES MILESTONE_ORDER PLATFORM LABELS LINKED_REPOS
 linkedRepoOf BOARD boardFields`. A config from before an option was added works without it. `CHECKS` (what a commit must pass before
 `finish`) and `DEVICE_LABEL` (an owed check on a real device stays findable after the merge) are worth filling in. The guard's two options:
 
@@ -144,6 +144,7 @@ linkedRepoOf BOARD boardFields`. A config from before an option was added works 
 | EzAutoApply (public) | `ezaa` | not installed (its UI is a side panel; add `--design` when a redesign starts) | main/upstream ask | a `chore/claude-workflow` PR |
 | Ride The Bus (private repo) | `rtb` | yes (`rtb-visual-redesign`; sweep config = the old `layout-audit.mjs` walker) | ask always, builds denied | a `chore/claude-workflow` PR |
 | PTrainr (private, repo `PTrainer`) | `ptrainr` | yes (`ptrainr-visual-redesign`, renamed from `ptrainr-redesign`; its walker is `layout.config.mjs`) | ask always | a `chore/claude-workflow` PR |
+| Multi-MP3 (public) | `mmp` | not installed (its UI was redesigned in October; add `--design` when the next redesign starts) | ask always, full-library downloads denied | a `chore/claude-workflow-setup` PR |
 
 ## What may go in here
 

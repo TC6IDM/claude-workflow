@@ -143,6 +143,13 @@ without it, the assign and close still happen and the script stops at the board 
 
 ## The Inbox issue
 
+**Every repo's Inbox has the same title and text** (the owner, 2026-12-11), so it reads the
+same on the phone whichever repo it is. The text is `inboxIssue` in claude-workflow's
+`inbox-rules.mjs`; a repo only sets its example and what to keep out (`INBOX` in
+`config.mjs`). Don't reword one by hand: change it in claude-workflow, then run
+`node .claude/skills/{{PREFIX}}-issues/inbox.mjs format` (`--dry` first), which leaves the
+comments alone.
+
 The pinned issue labelled `inbox` collects raw ideas from the phone. GitHub issue
 comments cannot be threaded, so **never reply with a new comment: write what
 each comment became under that comment.** `inbox.mjs` does it:
