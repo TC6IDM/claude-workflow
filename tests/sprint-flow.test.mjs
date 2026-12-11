@@ -221,3 +221,30 @@ test('start --here undoes a conflict with main and names the files; a lock-only 
     assert.equal(t.git('status', '--porcelain'), '', 'no merge left half done');
   } finally { t.done(); }
 });
+
+test('only a sprint started with --loop waits: keep-going alone checkpoints and ends (claude-workflow#25)', () => {
+  const t = setup({ issues: {} });
+  try {
+    let r = t.sprint('start', '--new', '--keep-going');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /keep going \(everything it can take\), no loop: ends at the limit/);
+    r = t.sprint('next');
+    assert.match(r.out, /NO LOOP/);
+    assert.doesNotMatch(r.out, /WAKE:/);
+    r = t.sprint('wake', '1800');
+    assert.equal(r.status, 1);
+    assert.match(r.out, /NO LOOP/);
+    r = t.sprint('checkpoint', '--wake-in', '1800');
+    assert.equal(r.status, 0, r.out);
+    assert.ok(!t.state().nextWake, 'no wake is promised');
+
+    // A /loop command picks the same sprint up and turns the waiting on; a plain one turns it off again.
+    assert.match(t.sprint('start', '--loop').out, /already on[\s\S]*now waits out resets/);
+    assert.match(t.sprint('next').out, /WAKE: run/);
+    assert.equal(t.sprint('wake', '1800').status, 0);
+    assert.ok(t.state().nextWake);
+    assert.match(t.sprint('start').out, /no longer loops/);
+    assert.ok(!t.state().nextWake);
+    assert.doesNotMatch(t.sprint('next').out, /WAKE:/);
+  } finally { t.done(); }
+});
