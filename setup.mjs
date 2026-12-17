@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One command to give a repo the whole workflow, the way the main repo has it (claude-workflow#20).
 //
-//   node setup.mjs <repo> [--prefix p] [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales]
+//   node setup.mjs <repo> [--prefix p] [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] [--research]
 //                         [--github] [--dry]
 //
 // 1. The scripts: sync.mjs --init on a repo with no config yet (config.mjs and the SKILL.repo.md

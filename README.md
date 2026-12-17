@@ -68,7 +68,7 @@ Two halves and four optional skills, each in its own folder, plus what they shar
 ```
 issues-sprint/   issues, Inbox, sprint, the commit guard, their tests, their SKILL text, and an example repo part
 design/          the visual-redesign method: skill text, references, sweep engine, agents, third-party skill list
-ios-windows/, android-mac/, store-compliance/, locales/   optional skills, for a repo that switches one on (extras.mjs)
+ios-windows/, android-mac/, store-compliance/, locales/, research/   optional skills, for a repo that switches one on (extras.mjs)
 templates/       starting files for a new repo (config, SKILL.repo.md files, the CLAUDE.md section)
 sync.mjs         copies both halves into a repo; tests/ tests sync.mjs and the sweep engine
 sync-all.mjs     releases the library and syncs every repo in repos.json, behind one yes
@@ -87,6 +87,7 @@ sync-all.mjs     releases the library and syncs every repo in repos.json, behind
 | `ios-windows/` | iOS on Windows, for a repo that switches it on (`IOS_WINDOWS = true`, or `--ios-windows`): check the phone and the tools, build and install with xtool in WSL, compile with no phone, run the unit tests on Linux, and the setup guide with its failure table. The repo's own values are in its `ios.config.sh`. |
 | `android-mac/` | Android on a Mac (`ANDROID_MAC = true`, or `--android-mac`): `check.sh` (what is missing, with the command that fixes it), `setup.sh` (the SDK, the emulator and a phone, without Android Studio), `run.sh` (build, start the emulator, install, open) and the failure table. The repo's own values are in its `android.config.sh`. |
 | `store-compliance/` | The App Store and Google Play gate (`STORE_COMPLIANCE = true`, or `--store-compliance`): the general causes each store refuses or rejects an app for, the order to check them in, and a checker agent. The app's own checks, and a scanner if the repo has copied one in under its licence, are the repo's. |
+| `research/` | The overnight research run (`RESEARCH_SKILL = true`, or `--research`): map the project, brainstorm alone first, competitors, UI and code audits, and every finding filed as an issue labelled `awaiting-maintainer-decision`, with a resumable `.research/` state and ledger. `research.mjs` paces it on the sprint's budget lines (pause near the 5-hour limit, resume after the reset), checks duplicates and files the issues. The repo's local server, labels and product rules are its own. |
 | `locales/` | Translations (`LOCALES_SKILL = true`, or `--locales`): `locales.mjs` checks, adds and retires strings in every language at once, and a translator agent. Where the files are is the repo's `locales.config.mjs`; the glossary is in its `SKILL.repo.md`. |
 | `design/agents/` | Starter `today-capture` and `visual-qa` agents (a repo fills in its servers and states). |
 | `design/third-party-skills.json`, `design/skills.mjs` | Which third-party design skills the method calls, by step, and unreviewed candidates. `node design/skills.mjs --repo <path>`. |
@@ -102,7 +103,7 @@ Open Claude Code in this folder and say "set up <repo>": the `setup-repo` skill 
 choices once, and stops for a yes before it writes to GitHub and before it commits. By hand:
 
 1. In the repo, make a branch (a worktree beside the checkout keeps the owner's own branch untouched).
-2. `node setup.mjs <repo> --prefix <short name> [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] [--dry]`: the scripts (`sync.mjs --init`), the hooks and
+2. `node setup.mjs <repo> --prefix <short name> [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] [--research] [--dry]`: the scripts (`sync.mjs --init`), the hooks and
    status line merged into `.claude/settings.json`, the CLAUDE.md section, starter issue forms and the board-tidy
    workflow, and the shared tests. It prints what is left.
 3. Fill in `config.mjs` (see `templates/config.template.mjs` and the three repos' own), then
