@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { parseBudget } from '../research/skill/research.mjs';
+import { parseBudget, flag } from '../research/skill/research.mjs';
 import { EXTRAS } from '../extras.mjs';
 
 test('parseBudget reads the verdict and the 5-hour reset', () => {
@@ -35,4 +35,18 @@ test('research is an extra with its shared text and repo template', () => {
   assert.match(tpl, /<!-- shared -->/);
   const shared = readFileSync(new URL('research/skill.shared.md', here), 'utf8');
   assert.doesNotMatch(shared, /\.claude\/skills\/[a-z]+-research\//, 'paths use {{PREFIX}}, never a repo of its own');
+});
+
+test('a flag is read only when it is there (coverage printed nothing without --top)', () => {
+  assert.equal(flag(['web/src', 'server'], '--top', 30), 30);
+  assert.equal(flag(['web/src', '--top', '300'], '--top', 30), '300');
+  assert.equal(flag(['--since'], '--since', 72), 72, 'a flag with no value falls back');
+});
+
+test('the shared text keeps the owner\'s standards', () => {
+  const shared = readFileSync(new URL('../research/skill.shared.md', import.meta.url), 'utf8');
+  assert.match(shared, /wait --once/, 'a paused run wakes the chat in chunks of at most 55 minutes');
+  assert.doesNotMatch(shared, /impact ≥3 becomes a finding/, 'every idea is logged, impact sets the severity');
+  assert.match(shared, /[Mm]ake the mock-ups/, 'a look question offers mock-ups first');
+  assert.match(shared, /COVERAGE\.md/, 'the coverage gate');
 });

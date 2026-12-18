@@ -99,6 +99,13 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    between, make them as an artifact and, once they are done, comment the link
    under that issue with the options and the recommended one, asking for the
    decision. The issue waits (`status:needs-decision`) until someone answers there.
+   **A look question offers mock-ups first** (the owner, 2026-12-18): whenever the
+   owner is asked to choose how something looks or sounds, in chat or on an issue,
+   one option is always "Make the mock-ups first, then I decide". Picked: build
+   them (today plus each option), give the link, ask again. **Every option passed
+   over is kept**: the page, its images and each option's exact code go into the
+   repo's design archive beside the record of the pick, so a declined design can be
+   put back later.
 3. **When it's done and pushed** (built, the repo's checks
    passing, CLAUDE.md updated if behaviour changed, the PR open):
    `work.mjs review N --note "…"`. The issue **stays open** and its card moves to

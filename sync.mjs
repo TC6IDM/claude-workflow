@@ -164,7 +164,9 @@ if (designOn) {
   }
   // The whole-app capture came later: a repo without its two files gets the templates on its next sync.
   for (const [p, tpl] of captureOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
-  if (flag('init')) for (const [p, tpl] of designOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
+  // Written whenever they are missing, not only under --init: setup on a repo that already had a config ran sync
+  // without --init, and --design installed half the skill (no SKILL.md, SKILL.repo.md, layout config or agents).
+  for (const [p, tpl] of designOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('__P__', PREFIX));
   const repoPart = join(DESIGN, 'SKILL.repo.md');
   const have = out.has(relOf(repoPart)) ? out.get(relOf(repoPart)) : existsSync(repoPart) ? read(repoPart) : null;
   if (have && cfg) {

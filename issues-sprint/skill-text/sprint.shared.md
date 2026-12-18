@@ -342,6 +342,9 @@ sprint never ends by itself; only a wind-down or closing the session ends it.
   `SMALL`. Each wake is one `budget` call (plus the Inbox pass when its line says
   so and the verdict isn't `STOP`). **3300 s, not 3600:** the prompt cache lives
   an hour, so a wake at 55 minutes reads the context at a tenth of the price.
+  **Never one long wait** (the owner's standard for every paused run, the research
+  skill's included, 2026-12-17): a pause is always a chain of wakes at most 55
+  minutes apart, each saying where the run is and when the next wake comes.
 - **Nothing left to take** (`NOTHING LEFT`, after every kind of issue above has been tried): `ScheduleWakeup` with the seconds on `next`'s `WAKE:` line, `noop: true`; each wake is
   one `next` (and the Inbox pass). That is 1800 s, and 3300 s once four looks in a row found nothing new. Half an hour, not 55 minutes: the owner adds
   work through the Inbox while a sprint runs, and an hour's wait for each
