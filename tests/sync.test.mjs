@@ -255,3 +255,24 @@ test('locales: a gap, a lost placeholder and a missing plural are named, and not
     assert.equal(run('check').status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('sync-all merges a sync PR only when GitHub says it can, and never commits on a person\'s branch', async () => {
+  const { mergeVerdict, checkoutPlan } = await import('../setup-lib.mjs');
+  assert.equal(mergeVerdict({ mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN' }), 'merge');
+  assert.equal(mergeVerdict({ mergeable: 'MERGEABLE', mergeStateStatus: 'UNSTABLE' }), 'merge', 'pending checks that are not required');
+  assert.equal(mergeVerdict({ mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' }), 'wait');
+  assert.equal(mergeVerdict({ mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' }), 'conflicts');
+  assert.equal(mergeVerdict({ mergeable: 'MERGEABLE', mergeStateStatus: 'BLOCKED' }), 'blocked (blocked)');
+  assert.equal(mergeVerdict({ mergeable: 'MERGEABLE', mergeStateStatus: 'BEHIND' }), 'blocked (behind)');
+  assert.equal(mergeVerdict({ mergeable: 'MERGEABLE', mergeStateStatus: 'DRAFT' }), 'blocked (draft)');
+  assert.equal(mergeVerdict(), 'wait');
+
+  assert.equal(checkoutPlan({ branch: 'main', behind: 3 }).act, 'ff');
+  assert.equal(checkoutPlan({ branch: 'main' }).act, 'none');
+  assert.equal(checkoutPlan({ branch: 'main', ahead: 1, behind: 3 }).act, 'none', 'local main commits are never moved');
+  assert.equal(checkoutPlan({ branch: 'feature', behind: 2 }).act, 'ff', 'a branch with nothing of its own follows main');
+  const own = checkoutPlan({ branch: 'feature', ahead: 2, behind: 5 });
+  assert.equal(own.act, 'main-ref', 'a branch with its own commits is never merged into');
+  assert.match(own.say, /feature/);
+  assert.equal(checkoutPlan({ branch: '' }).act, 'none');
+});

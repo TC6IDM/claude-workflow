@@ -2,7 +2,7 @@
 // One command, one yes: release the library and bring every repo up to it (the owner, 2026-11-23:
 // "make it so we only need to ask permission once").
 //
-//   node sync-all.mjs [--message-file msg.txt] [--bump patch|minor] [--only "PTrainr,EzAutoApply"] [--dry]
+//   node sync-all.mjs [--message-file msg.txt] [--bump patch|minor] [--only "PTrainr,EzAutoApply"] [--no-merge] [--dry]
 //
 // 1. The library: its tests must pass. Uncommitted changes need --message-file (the whole commit
 //    message, trailers included); --bump raises VERSION first. Commits on main and pushes.
@@ -16,22 +16,32 @@
 //    alone and reported (a failed one keeps its worktree for a look).
 // 3. Each repo's Project board is brought to the template board's views (board-sync.mjs,
 //    claude-workflow#20); what GitHub's API can't do is listed under BY HAND. --no-board skips it.
-// Never: a commit or push to a repo's main, a force-push, a merge of a PR. Repo-owned files
-// (config.mjs, SKILL.repo.md, settings.json) are never changed; a release that needs one says so.
+// 4. Each sync PR is merged (a merge commit, then its branch deleted) once GitHub says it can be
+//    (setup-lib.mjs mergeVerdict); one that conflicts or that branch protection blocks stays open.
+// 5. Every repo's checkout (already-current ones too) is brought up to the new main
+//    (setup-lib.mjs checkoutPlan): main and a branch with nothing of its own fast-forward; a branch
+//    with its own commits keeps them and only the local main ref moves. Never a commit on it.
+//    --no-merge stops after 3 (the PRs left for the person, no pulls). claude-workflow#30.
+// Never: a direct push to a repo's main, a force-push, a commit on a person's branch. Repo-owned
+// files (config.mjs, SKILL.repo.md, settings.json) are never changed; a release that needs one says so.
+// A merge to main may deploy a repo whose main deploys; the one yes covers it, and the plan says so.
 //
 // The commit guard (hooks/guard-rules.mjs) asks once for this whole command: that yes covers
-// every commit, push and PR it makes. --dry prints the plan and changes nothing (no question).
+// every commit, push, PR, merge and pull it makes. --dry prints the plan and changes nothing (no question).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mergeVerdict, checkoutPlan } from './setup-lib.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, '');
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const flag = name => args.includes(`--${name}`);
 const dry = flag('dry');
+const merging = !flag('no-merge');
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const run = (cmd, list, cwd = HERE, extra = {}) => execFileSync(cmd, list, { cwd, encoding: 'utf8', timeout: 10 * 60000, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'], ...extra }).trim();
 const git = (list, cwd = HERE) => run('git', list, cwd);
 const gh = (list, cwd = HERE) => run('gh', list, cwd, { timeout: 120000 });
@@ -72,7 +82,9 @@ const { repos } = JSON.parse(readFileSync(join(HERE, 'repos.json'), 'utf8'));
 const only = opt('only') ? opt('only').split(',').map(s => s.trim().toLowerCase()) : null;
 const results = [];
 const boards = [];
-for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase()))) {
+const prs = [];      // the sync PRs this run leaves open, to merge in step 4
+const selected = repos.filter(r => !only || only.includes(r.name.toLowerCase()));
+for (const r of selected) {
   const home = resolve(HERE, r.path);
   const tag = r.name;
   if (!existsSync(join(home, '.git'))) { results.push([tag, 'skipped: no checkout at ' + home]); continue; }
@@ -115,7 +127,11 @@ for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase())))
   }
   const changed = git(['status', '--porcelain'], dir);
   const unpushed = open ? Number(git(['rev-list', '--count', `origin/${branch}..HEAD`], dir)) : 0;
-  if (!changed && !unpushed) { drop(); results.push([tag, open ? `${slug}#${open.number} already carries ${VERSION}` : `nothing to change`]); continue; }
+  if (!changed && !unpushed) {
+    drop();
+    if (open) { prs.push({ tag, slug, number: open.number, url: open.url, branch, home, how: `${slug}#${open.number} already carried ${VERSION}` }); continue; }
+    results.push([tag, 'nothing to change']); continue;
+  }
   const since = String(was?.commit || '').replace(/\+dirty$/, '');
   let log = '';
   try { log = git(['log', '--no-merges', '--format=- %s', since ? `${since}..HEAD` : '-5']); } catch { log = git(['log', '--no-merges', '--format=- %s', '-5']); }
@@ -137,11 +153,52 @@ for (const r of repos.filter(r => !only || only.includes(r.name.toLowerCase())))
   if (open) { gh(['pr', 'edit', String(open.number), '--repo', slug, '--title', title, '--body-file', bodyFile]); url = open.url; }
   else url = gh(['pr', 'create', '--repo', slug, '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyFile]);
   drop();
-  results.push([tag, `${open ? 'updated' : 'opened'} ${url}`]);
+  prs.push({ tag, slug, number: open ? open.number : Number(String(url).trim().split('/').pop()), url: String(url).trim(), branch, home, how: open ? 'updated' : 'opened' });
+}
+
+// ---------- 4. merge each sync PR ----------
+for (const p of prs) {
+  if (!merging) { results.push([p.tag, `${p.how} ${p.url} (left open: --no-merge)`]); continue; }
+  let verdict = 'wait';
+  for (let i = 0; i < 20 && verdict === 'wait'; i++) {
+    if (i) sleep(3000);
+    try { verdict = mergeVerdict(JSON.parse(gh(['pr', 'view', String(p.number), '--repo', p.slug, '--json', 'mergeable,mergeStateStatus']))); } catch { verdict = 'wait'; }
+  }
+  if (verdict !== 'merge') { results.push([p.tag, `${p.how} ${p.url}, left OPEN: ${verdict === 'wait' ? 'GitHub never said it can merge' : verdict}`]); continue; }
+  try { gh(['pr', 'merge', String(p.number), '--repo', p.slug, '--merge']); }
+  catch (e) { results.push([p.tag, `${p.how} ${p.url}, left OPEN: the merge failed (${String(e.stderr || e.message).trim().split('\n')[0]})`]); continue; }
+  try { gh(['api', '-X', 'DELETE', `repos/${p.slug}/git/refs/heads/${p.branch}`]); } catch { /* the repo deletes merged branches itself */ }
+  try { git(['branch', '-D', p.branch], p.home); } catch { /* not in the checkout */ }
+  results.push([p.tag, `${p.how} and MERGED ${p.url}`]);
+}
+
+// ---------- 5. bring every checkout up to its new main ----------
+const locals = [];
+if (merging) for (const r of selected) {
+  const home = resolve(HERE, r.path);
+  if (!existsSync(join(home, '.git'))) continue;
+  try {
+    git(['fetch', '-q', 'origin', 'main'], home);
+    const branch = git(['branch', '--show-current'], home);
+    const count = range => Number(git(['rev-list', '--count', range], home));
+    const plan = checkoutPlan({ branch, ahead: branch ? count('origin/main..HEAD') : 0, behind: branch ? count('HEAD..origin/main') : 0 });
+    if (dry) { locals.push([r.name, `would: ${plan.say}`]); continue; }
+    if (plan.act === 'ff') git(['merge', '--ff-only', '-q', 'origin/main'], home);
+    if (plan.act === 'main-ref' || (plan.act === 'ff' && branch !== 'main')) {
+      try { git(['fetch', '-q', 'origin', 'main:main'], home); }
+      catch (e) { locals.push([r.name, `${plan.say}; local main NOT moved (${String(e.stderr || e.message).trim().split('\n')[0]})`]); continue; }
+    }
+    locals.push([r.name, plan.say]);
+  } catch (e) {
+    locals.push([r.name, `NOT pulled: ${String(e.stderr || e.message).trim().split('\n')[0]} (uncommitted changes in files main changes? commit or stash, then pull)`]);
+  }
 }
 
 say('');
 for (const [tag, what] of results) say(`${tag}: ${what}`);
+if (dry && merging) say('\nThen (not in a dry run): each sync PR merged with a merge commit (a merge to main may deploy that repo), and each checkout brought up:');
+else if (locals.length) say('\nCheckouts:');
+for (const [tag, what] of locals) say(`${tag}: ${what}`);
 if (boards.length) {
   say('\nBoards (template → each repo; BY HAND lines need a browser: Claude in Chrome, or the person):');
   for (const [tag, what] of boards) say(`\n${tag}:\n${what}`);

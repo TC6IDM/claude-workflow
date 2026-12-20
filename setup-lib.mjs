@@ -53,3 +53,30 @@ export function withSection(claudeMd, section) {
   const head = claudeMd ? claudeMd.trimEnd() + '\n\n' : '# CLAUDE.md\n\n';
   return { text: head + section.trimEnd() + '\n', added: true };
 }
+
+
+// sync-all.mjs, after the PRs (claude-workflow#30). GitHub's answer for a sync PR -> what to do with it:
+// 'merge', 'wait' (still computing), 'conflicts', or 'blocked (<why>)'. Pending or failing checks that
+// branch protection does not require (UNSTABLE) do not hold a merge: the repo's shared tests passed in the run.
+export function mergeVerdict({ mergeable, mergeStateStatus } = {}) {
+  if (mergeable === 'CONFLICTING' || mergeStateStatus === 'DIRTY') return 'conflicts';
+  if (mergeable !== 'MERGEABLE' || !mergeStateStatus || mergeStateStatus === 'UNKNOWN') return 'wait';
+  if (['CLEAN', 'UNSTABLE', 'HAS_HOOKS'].includes(mergeStateStatus)) return 'merge';
+  return `blocked (${String(mergeStateStatus).toLowerCase()})`;
+}
+
+// What sync-all.mjs does with a person's checkout once main has moved. ahead/behind are counted against
+// origin/main. Never a commit on their branch: a fast-forward ('ff'), the local main ref moved ('main-ref'),
+// or nothing, each with the line the summary prints.
+export function checkoutPlan({ branch, ahead = 0, behind = 0 } = {}) {
+  if (!branch) return { act: 'none', say: 'detached HEAD: left alone' };
+  if (branch === 'main') {
+    if (ahead > 0) return { act: 'none', say: `local main has ${ahead} commit(s) that origin lacks: left alone` };
+    return behind ? { act: 'ff', say: `main pulled (${behind} commit(s))` } : { act: 'none', say: 'main already current' };
+  }
+  if (!ahead) {
+    return behind ? { act: 'ff', say: `${branch} had no commits of its own: fast-forwarded to main (${behind} commit(s))` }
+      : { act: 'main-ref', say: `${branch} is at main` };
+  }
+  return { act: 'main-ref', say: `on ${branch} (${ahead} commit(s) of its own): local main updated; ${branch} takes the change when main is merged into it` };
+}

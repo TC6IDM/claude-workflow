@@ -52,8 +52,10 @@ node sync-all.mjs --dry
 node sync-all.mjs --message-file msg.txt --bump patch|minor [--only "PTrainr,EzAutoApply"]
 ```
 
-The commit guard asks once for `sync-all.mjs` (without `--dry`); that yes covers the whole run. It never
-touches a repo's `main` or the person's checkout, never force-pushes, never merges. A repo whose merge
+The commit guard asks once for `sync-all.mjs` (without `--dry`); that yes covers the whole run. It merges
+each sync PR once GitHub says it can, then brings each local checkout up to the new `main` (a fast-forward,
+never a commit on the person's branch; `--no-merge` stops at the PRs). It never pushes to a repo's `main`
+directly and never force-pushes. A repo whose merge
 conflicts or whose tests fail is skipped and reported. In every repo the same steps are the
 `<prefix>-workflow-sync` skill ("sync the workflow"), which finds this folder beside the repo. By hand,
 one repo at a time, `node sync.mjs <repo>` still works (then the repo's tests, commit and PR as usual).
@@ -71,7 +73,7 @@ design/          the visual-redesign method: skill text, references, sweep engin
 ios-windows/, android-mac/, store-compliance/, locales/, research/   optional skills, for a repo that switches one on (extras.mjs)
 templates/       starting files for a new repo (config, SKILL.repo.md files, the CLAUDE.md section)
 sync.mjs         copies both halves into a repo; tests/ tests sync.mjs and the sweep engine
-sync-all.mjs     releases the library and syncs every repo in repos.json, behind one yes
+sync-all.mjs     releases the library, syncs, merges and pulls every repo in repos.json, behind one yes
 .claude/skills/    for a session opened in this folder: workflow-sync (the release), setup-repo (a repo's first setup)
 ```
 
