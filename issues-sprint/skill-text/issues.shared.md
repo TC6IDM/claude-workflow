@@ -96,13 +96,17 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    findings and decisions in a comment; log new work found along the way as
    new issues (don't widen this one).
    **Mock-ups go on their issue.** When an issue needs mock-ups made and chosen
-   between, make them as an artifact and, once they are done, comment the link
+   between, put them on the standard **pick page** (today plus each option, tap to
+   pick, "Copy my picks"; `picks.mjs` and `references/pick-page.md` in the
+   visual-redesign skill, or in claude-workflow's `design/visual-redesign/` for a repo
+   without it), publish it as an artifact and, once it is done, comment the link
    under that issue with the options and the recommended one, asking for the
    decision. The issue waits (`status:needs-decision`) until someone answers there.
    **A look question offers mock-ups first** (the owner, 2026-12-18): whenever the
    owner is asked to choose how something looks or sounds, in chat or on an issue,
    one option is always "Make the mock-ups first, then I decide". Picked: build
-   them (today plus each option), give the link, ask again. **Every option passed
+   the pick page, give the link, and read the pasted answer back with
+   `picks.mjs record`. Several open questions go on one page. **Every option passed
    over is kept**: the page, its images and each option's exact code go into the
    repo's design archive beside the record of the pick, so a declined design can be
    put back later.

@@ -119,8 +119,8 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
    - **other developers' `who:claude` issues** (`begin` adds the sprint's
      assignee and tells the owner in a comment);
    - **Claude's part of a shared issue or a decision** (`who:together`,
-     `type:decision`, no `who:` label): the mock-ups as an artifact linked on the
-     issue, with the question `ask`ed, the code that doesn't wait on the
+     `type:decision`, no `who:` label): the mock-ups on the standard pick page (one
+     page for all of the sprint's look questions), linked on the issue, with the question `ask`ed, the code that doesn't wait on the
      decision, drafts, research;
    - **the preparation for the owner's own issues** (`who:you`, `who:lawyer`):
      a checklist with the exact steps and links, filled-in drafts, the research.

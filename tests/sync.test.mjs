@@ -117,7 +117,7 @@ test('--design installs the visual-redesign method; the repo\'s sweep config and
     assert.equal(sync(repo, '--prefix', 'demo', '--init', '--design').status, 0);
     assert.equal(sync(repo, '--design').status, 0);
     const base = join(repo, '.claude/skills/demo-visual-redesign');
-    for (const f of ['SKILL.md', 'references/traps.md', 'scripts/layout-sweep.mjs', 'scripts/layout-core.mjs', 'scripts/axe-sweep.mjs', 'scripts/layout.config.mjs']) assert.ok(existsSync(join(base, f)), f);
+    for (const f of ['SKILL.md', 'references/traps.md', 'references/pick-page.md', 'scripts/picks.mjs', 'scripts/picks-page.html', 'scripts/layout-sweep.mjs', 'scripts/layout-core.mjs', 'scripts/axe-sweep.mjs', 'scripts/layout.config.mjs']) assert.ok(existsSync(join(base, f)), f);
     assert.ok(existsSync(join(repo, '.claude/agents/demo-visual-qa.md')));
     const skill = readFileSync(join(base, 'SKILL.md'), 'utf8');
     assert.ok(!/\{\{\w+\}\}/.test(skill));
