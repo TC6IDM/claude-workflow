@@ -125,7 +125,10 @@ for (const r of selected) {
       catch (e) { boards.push([tag, `board-sync failed: ${String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-2).join(' ')}`]); }
     }
   }
-  const changed = git(['status', '--porcelain'], dir);
+  // What is staged is what changed: git status also lists a file whose only difference is its line endings
+  // (autocrlf on Windows), and committing that found nothing to commit and stopped the whole run.
+  git(['add', '-A'], dir);
+  const changed = git(['diff', '--cached', '--name-only'], dir);
   const unpushed = open ? Number(git(['rev-list', '--count', `origin/${branch}..HEAD`], dir)) : 0;
   if (!changed && !unpushed) {
     drop();
@@ -136,7 +139,6 @@ for (const r of selected) {
   let log = '';
   try { log = git(['log', '--no-merges', '--format=- %s', since ? `${since}..HEAD` : '-5']); } catch { log = git(['log', '--no-merges', '--format=- %s', '-5']); }
   if (changed) {
-    git(['add', '-A'], dir);
     const msg = [`Sync claude-workflow ${VERSION}`, '', `${LIB}@${COMMIT}. Library changes since this repo's main last synced:`, log, ...(trailers.length ? ['', ...trailers] : [])].join('\n');
     const file = join(tmpdir(), 'claude-workflow-sync', `${tag.replace(/\W+/g, '-')}-msg.txt`);
     writeFileSync(file, msg);
