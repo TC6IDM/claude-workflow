@@ -131,11 +131,12 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    can clear every card's Status); without it, it says so and does nothing.
    The sprint runs `tidy` at its start too. Last, `tidy` fills the board's
    **Blocked on** field (only the cards whose value changed): each open issue
-   under what it waits for (nothing, a decision, another issue, an account or
-   company step, a plan update, a reason written on it, the owner, a real device,
-   a lawyer), worked out as `blocked-sheet.mjs` works out its sheet. The repo's
-   own accounts and steps are `BLOCKED` in `config.mjs`; `blocked-sheet.mjs
-   --board` writes the field alone.
+   under what it waits for, worked out as `blocked-sheet.mjs` works out its
+   sheet. The options are this repo's: nothing, a decision, another issue, a
+   reason written on it and the owner, plus what really blocks here (`BLOCKED`
+   in `config.mjs`: its accounts, its own status labels, who:together in its
+   words). A new kind of blocker that keeps coming back deserves its own option
+   there. `blocked-sheet.mjs --board` writes the field alone.
    **Awaiting decision is only for what still waits on a choice** (the owner,
    2026-12-06): a `type:decision` Claude prepared, or `status:needs-decision`,
    until someone with write access comments a line starting "Decided". Then it

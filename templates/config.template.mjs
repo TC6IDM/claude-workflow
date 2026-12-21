@@ -48,13 +48,16 @@ export const BLOCKED = {
   issues: {},                                                   // issues that stand for a step outside the code: { 12: 'the store account (#12)' }
   causes: [],                                                   // the same, read from a "Blocked by …" line: [{ re: 'app store connect', is: 'the store account (#12)' }]
   labels: {},                                                   // labels that block by themselves: { 'post-launch': 'the launch' }
-  // The board's "Blocked on" field (work.mjs tidy and --issue keep it current; false switches it off). Its options are
-  // generic: what issues, causes and labels above name goes under "An account or company step", unless this repo gives
-  // it an option of its own: options: [['The store account', 'RED', 'The store account (#12).']],
-  // on: { 'the store account (#12)': 'The store account' }.
+  // The board's "Blocked on" field (work.mjs tidy and --issue keep it current; false switches it off), made for this
+  // repo: the generic options it has a use for (a lawyer only with who:lawyer, a real device only with who:together, an
+  // account step only for a step with no option of its own), and its own. Give what really blocks here its own column:
+  // options: [['The store account', 'RED', 'The store account (#12).']], on: { 'the store account (#12)': 'The store account' },
+  // a status label of this repo's that blocks goes in `labels` above and in `on`. generic renames one in this repo's
+  // words or drops it: { device: ['A live site or the owner\'s accounts', 'who:together: …'], lawyer: false }.
   field: true,
   options: [],
   on: {},
+  generic: {},
 };
 
 // Milestones, in the order a sprint works them. The key is what an issues file says after
@@ -127,7 +130,11 @@ export const BOARD = {
   // The views come from the template board (board-sync.mjs mirrors it; milestones in its filters map to
   // this repo's). Pin a view's filter here only on purpose: { 'Needs you': 'who:you -kind:Epic is:open' }.
   viewFilters: {},
-  dropViews: ['Pre-business'],                   // template views this repo does not want (this one is the template product's own)
+  dropViews: [],                                 // template views this repo does not want (one about a label it lacks is left out by itself)
+  // This repo's own views, made and kept by board-sync.mjs beside the template's: { name, layout: 'TABLE' | 'BOARD',
+  // filter, fields, columns: 'Status' (a board's columns), group: 'Milestone' (a table's), sort: [['Priority', 'ASC']] }.
+  // Grouping and sort are a BY HAND step (the API can't set them). E.g. { name: 'Stake', layout: 'BOARD', filter: 'label:platform:stake is:open' }.
+  views: [],
 };
 
 // Board fields filled from labels by sync-board.mjs.

@@ -122,13 +122,15 @@ choices once, and stops for a yes before it writes to GitHub and before it commi
 **Keeping boards in step.** The template board (`BOARD.template`, the main repo's) is the source of truth for the
 views. Refine a view there, then `sync-all.mjs` (or `board-sync.mjs` in one repo) mirrors it everywhere: views
 added, layouts, filters (milestones mapped to each repo's own) and the columns shown updated, missing fields made.
-A repo pins its own filter with `BOARD.viewFilters` and leaves a view out with `BOARD.dropViews`.
+**Each board is made for its repo** (the owner, 2026-12-20): a template view whose filter is about a label the repo does not have is left out by itself (PTrainr's "Pre-business"), Who values the repo does not have leave a view's filter, and `BOARD.views` adds the repo's own views (made and kept beside the template's; their grouping is a BY HAND step). A repo pins its own filter with `BOARD.viewFilters` and leaves a view out with `BOARD.dropViews`.
 Grouping, sorting and new Status columns on a board in use can't be set through GitHub's API: they come back as BY
 HAND lines with each view's link (for the **Blocked on** view: View options → Column by → Blocked on). The **Blocked on**
 field itself is filled by `work.mjs tidy` (claude-workflow#27): every open issue under what it waits for, worked out
 by `blocked-sheet.mjs`'s rules, with the options rewritten to the repo's own list when they differ (the field is wholly
-derived, so nothing typed by hand is lost). A repo names its accounts or company steps in `BLOCKED.options` and maps
-the reasons standing for them in `BLOCKED.on`; `BLOCKED.field = false` switches it off.
+derived, so nothing typed by hand is lost). The options are the repo's: the generic ones it has a use for (a lawyer only with `who:lawyer`, a real device only
+with `who:together`, an account step only for a step without a column of its own), renamed in its words with
+`BLOCKED.generic`, and its own blockers in `BLOCKED.options` with the reasons standing for them mapped in `BLOCKED.on`
+(a status label of its own that blocks goes in `BLOCKED.labels` too); `BLOCKED.field = false` switches it off.
 
 **What a sync adds to a repo set up earlier.** The board-tidy workflow when the repo has none, and, with the
 redesign method, starting `capture.config.mjs` and `capture.steps.js`: from then on they are the repo's own.
