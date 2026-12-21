@@ -319,7 +319,8 @@ Under `/loop` a checkpoint is a pause; without it, the sprint ends after it. In 
    sprint wakes next and what it does then. Without it, the line says only that
    the sprint checkpointed.
 4. **Issues:** finished ones are In Review already. One being given up gets a
-   comment with a **Next** section and stays In Progress. Then `work.mjs tidy`. When `config.mjs` names a blocked sheet
+   comment with a **Next** section and stays In Progress. Then `work.mjs tidy` (it also refreshes the board's
+   Blocked on field, only the values that changed). When `config.mjs` names a blocked sheet
    (`BLOCKED.issue`), refresh it too: `node .claude/skills/{{PREFIX}}-issues/blocked-sheet.mjs --issue`.
 5. **Pausing (only under `/loop`):** one line to the person (a push notification if the
    tool is there: "paused at 94%, 3 done, PR #P, resuming ~04:50"), no questions,

@@ -15,10 +15,10 @@
 //              pieces: SKILL.repo.md, scripts/layout.config.mjs and the two agents. Repos whose
 //              config.mjs exports DESIGN = true get it on every sync.
 //
-//   --ios-windows, --android-mac, --store-compliance, --locales  also install that optional skill
-//              (extras.mjs): its shared scripts and text on every sync, its config, SKILL.repo.md and
-//              agent once, from their templates. Once is enough: the lock remembers. Or switch it on in
-//              config.mjs (IOS_WINDOWS, ANDROID_MAC, STORE_COMPLIANCE, LOCALES_SKILL = true).
+//   --<name>   for each optional skill in extras.mjs (--ios-windows, --research, …): also install it:
+//              its shared scripts and text on every sync, its config, SKILL.repo.md and agent once, from
+//              their templates. Once is enough: the lock remembers. Or switch it on in config.mjs (each
+//              extra's `config` name, e.g. IOS_WINDOWS = true).
 //
 // The repo owns: <prefix>-issues/config.mjs, <prefix>-issues/SKILL.repo.md,
 // <prefix>-sprint/SKILL.repo.md, <prefix>-untangle/SKILL.repo.md (written from its template when missing), and with design: <prefix>-visual-redesign/SKILL.repo.md,
@@ -123,8 +123,10 @@ const sprintSkill = render('sprint', join(SPRINT, 'SKILL.repo.md'));
 if (issuesSkill) put(relOf(join(ISSUES, 'SKILL.md')), issuesSkill);
 if (sprintSkill) put(relOf(join(SPRINT, 'SKILL.md')), sprintSkill);
 // <prefix>-workflow-sync: wholly shared (no repo part), so the release itself is a skill in every repo.
-if (cfg) put(relOf(join(skillsDir, `${PREFIX}-workflow-sync`, 'SKILL.md')),
-  read(join(IS, 'skill-text', 'workflow-sync.md')).replace(/\{\{(PREFIX|NAME)\}\}/g, (m, k) => (k === 'PREFIX' ? PREFIX : cfg.NAME)));
+// <prefix>-new-skill (claude-workflow#29): start a skill, or share one this repo made, as an optional skill of the library.
+if (cfg) for (const kind of ['workflow-sync', 'new-skill']) put(relOf(join(skillsDir, `${PREFIX}-${kind}`, 'SKILL.md')),
+  // {{!PREFIX}} is the token itself, for text that tells how to write one.
+  read(join(IS, 'skill-text', `${kind}.md`)).replace(/\{\{(!?)(PREFIX|NAME)\}\}/g, (m, bang, k) => (bang ? `{{${k}}}` : k === 'PREFIX' ? PREFIX : cfg.NAME)));
 
 // <prefix>-untangle: the read-only untangle pass. Its repo part is the repo's own: a repo without one
 // gets the template on its next sync (fill in its "In this repo" section), and it is never touched again.

@@ -43,7 +43,7 @@ repo does not already say.
 | `GUARD_ASK_ALWAYS` | `true` when the person wants to be asked before every commit and push |
 | `PUBLIC_BOARD` | `true` for a public repo |
 | `DEVICE_LABEL`, `NEEDS_LIVE_TEXT` | only when something can be checked only on a device or a live site |
-| Optional skills | `--design` (it has a UI worth redesigning), `--ios-windows`, `--android-mac`, `--store-compliance`, `--locales`: only what fits |
+| Optional skills | `--design` (it has a UI worth redesigning), and one `--<name>` per extra in `extras.mjs` (its `about` says what it is: `--ios-windows`, `--android-mac`, `--store-compliance`, `--locales`, `--research`, …): only what fits |
 | `repos.json` here | whether later releases should reach it (step 7) |
 
 A **public** target's `config.mjs` must hold nothing private: no private repo names, no account details.
@@ -51,7 +51,7 @@ A **public** target's `config.mjs` must hold nothing private: no private repo na
 ## 3. Install the files
 
 ```
-node setup.mjs <repo> --prefix <p> [--design] [--ios-windows] [--android-mac] [--store-compliance] [--locales] --dry
+node setup.mjs <repo> --prefix <p> [--design] [--<optional skill> …] --dry
 node setup.mjs <repo> --prefix <p> [the same flags]
 ```
 

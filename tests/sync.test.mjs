@@ -39,7 +39,11 @@ test('--init writes the repo-owned files, a second sync renders both SKILL.md fi
     assert.match(release, /sync-all\.mjs --dry/);
     // Every generated SKILL.md's description must be valid YAML: an unquoted one with ": " in it breaks the
     // frontmatter, and the skill list shows the next line instead (0.10.0's workflow-sync did).
-    for (const s of ['demo-issues', 'demo-sprint', 'demo-workflow-sync', 'demo-untangle']) {
+    const make = readFileSync(join(repo, '.claude/skills/demo-new-skill/SKILL.md'), 'utf8');
+    assert.match(make, /^---\nname: demo-new-skill\n/);
+    assert.ok(!/\{\{\w+\}\}/.test(make.replace(/`[^`]*\{\{PREFIX\}\}[^`]*`/g, '')), 'the new-skill skill has every {{token}} filled outside code');
+    assert.match(make, /new-skill\.mjs check/);
+    for (const s of ['demo-issues', 'demo-sprint', 'demo-workflow-sync', 'demo-untangle', 'demo-new-skill']) {
       const desc = readFileSync(join(repo, '.claude/skills', s, 'SKILL.md'), 'utf8').match(/^description: (.*)$/m)?.[1] ?? '';
       assert.ok(/^(["']).*\1$/.test(desc) || !/: /.test(desc), `${s}: quote a description that holds ": "`);
     }
@@ -55,7 +59,7 @@ test('--init writes the repo-owned files, a second sync renders both SKILL.md fi
 });
 
 test('the skills for a session opened in the library have a name and a description Claude Code can read', () => {
-  for (const s of ['workflow-sync', 'setup-repo']) {
+  for (const s of ['workflow-sync', 'setup-repo', 'new-skill']) {
     const text = readFileSync(join(ROOT, '.claude/skills', s, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
     assert.match(text, new RegExp(`^---\\nname: ${s}\\ndescription: '[^'\\n]+'\\n---\\n`), s);
   }

@@ -29,6 +29,7 @@ export const IOS_WINDOWS = false;                               // true: every s
 export const ANDROID_MAC = false;                               // true: the Android-on-a-Mac skill (set up, build and run in the emulator)
 export const STORE_COMPLIANCE = false;                          // true: the App Store and Google Play checklists, with their checker agent
 export const LOCALES_SKILL = false;                             // true: the translations skill (check, add and retire strings in every language), with its agent
+export const RESEARCH_SKILL = false;                            // true: the overnight research run (every finding filed as an issue awaiting a decision)
 
 // What a finished issue's commit must pass: `sprint.mjs finish` runs each check whose `paths` (a pattern;
 // none = always) match a changed file, and refuses while one fails. Keep them short: minutes, not the full suite.
@@ -47,6 +48,13 @@ export const BLOCKED = {
   issues: {},                                                   // issues that stand for a step outside the code: { 12: 'the store account (#12)' }
   causes: [],                                                   // the same, read from a "Blocked by …" line: [{ re: 'app store connect', is: 'the store account (#12)' }]
   labels: {},                                                   // labels that block by themselves: { 'post-launch': 'the launch' }
+  // The board's "Blocked on" field (work.mjs tidy and --issue keep it current; false switches it off). Its options are
+  // generic: what issues, causes and labels above name goes under "An account or company step", unless this repo gives
+  // it an option of its own: options: [['The store account', 'RED', 'The store account (#12).']],
+  // on: { 'the store account (#12)': 'The store account' }.
+  field: true,
+  options: [],
+  on: {},
 };
 
 // Milestones, in the order a sprint works them. The key is what an issues file says after
