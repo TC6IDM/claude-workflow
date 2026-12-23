@@ -132,7 +132,11 @@ with `who:together`, an account step only for a step without a column of its own
 `BLOCKED.generic`, and its own blockers in `BLOCKED.options` with the reasons standing for them mapped in `BLOCKED.on`
 (a status label of its own that blocks goes in `BLOCKED.labels` too); `BLOCKED.field = false` switches it off.
 
-**What a sync adds to a repo set up earlier.** The board-tidy workflow when the repo has none, and, with the
+**Claude's memory lives in each repo** (the owner, 2026-12-23): `docs/claude-memory/<login>/`, one folder per person,
+so another computer gets it with a pull. Setup and sync write its README where it is missing; each computer then
+points `autoMemoryDirectory` at its folder (that README has the steps). Nothing private goes in, least of all in a public repo.
+
+**What a sync adds to a repo set up earlier.** The board-tidy workflow and `docs/claude-memory/README.md` when the repo has none, and, with the
 redesign method, starting `capture.config.mjs` and `capture.steps.js`: from then on they are the repo's own.
 `settings.json` is never touched by a sync, so a new hook (`stay-awake.mjs`) is switched on by running
 `setup.mjs <repo>` again: it adds only what is missing.

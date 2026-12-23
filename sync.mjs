@@ -24,7 +24,7 @@
 // <prefix>-sprint/SKILL.repo.md, <prefix>-untangle/SKILL.repo.md (written from its template when missing), and with design: <prefix>-visual-redesign/SKILL.repo.md,
 // <prefix>-visual-redesign/scripts/layout.config.mjs, .claude/agents/<prefix>-{today-capture,visual-qa}.md, scripts/capture.config.mjs and
 // scripts/capture.steps.js; with an optional skill: its SKILL.repo.md, the files extras.mjs lists as owned and its agents; and
-// .github/workflows/board-tidy.yml (written once, when missing). Everything else this script writes is shared: change it HERE.
+// .github/workflows/board-tidy.yml and docs/claude-memory/README.md (each written once, when missing). Everything else this script writes is shared: change it HERE.
 // The prefix is read from the repo's existing `<prefix>-issues` folder, or the lock, or --prefix.
 //
 // Pure Node, no packages: a sprint never depends on the network.
@@ -143,6 +143,11 @@ if (cfg) {
 const tidyOwned = [[join(REPO, '.github', 'workflows', 'board-tidy.yml'), 'templates/github/workflows/board-tidy.yml']];
 if (cfg) for (const [p, tpl] of tidyOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)).replaceAll('{{PREFIX}}', PREFIX));
 
+// Claude's memory is kept in every repo, one folder per person (the owner, 2026-12-23): the page that says so and how
+// to set a computer up, written when the repo has none, then the repo's own.
+const memoryOwned = [[join(REPO, 'docs', 'claude-memory', 'README.md'), 'templates/claude-memory.README.md']];
+if (cfg) for (const [p, tpl] of memoryOwned) if (!existsSync(p)) put(relOf(p), read(join(HERE, tpl)));
+
 // ---- the visual-redesign method (design/) ----
 const designOn = flag('design') || cfg?.DESIGN === true || lock?.design === true;
 const captureOwned = [
@@ -215,7 +220,7 @@ ${read(join(SRC, 'skill.shared.md')).trim().replaceAll('{{PREFIX}}', PREFIX)}
 ${after.trim()}
 `);
 }
-const ownedAll = [...owned, ...untangleOwned, ...tidyOwned, ...(designOn ? designOwned : []), ...extraOwned];
+const ownedAll = [...owned, ...untangleOwned, ...tidyOwned, ...memoryOwned, ...(designOn ? designOwned : []), ...extraOwned];
 
 // ---- compare with what is there, and write ----
 const state = rel => { const p = join(REPO, rel); return existsSync(p) ? read(p) : null; };

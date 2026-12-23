@@ -33,6 +33,30 @@ MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash -l "$(MSYS_NO_PATHCONV=1 wsl.exe -d
   `env NO_GLASS=1` before `bash`. The phone keeps that look until the next ordinary build; say so.
 - A compile error found here is a real one: fix it in the sources, and keep the fix valid for Xcode too.
 
+### Nothing prints: WSL itself is stuck
+
+A working `--sync` build prints its `Copied …` line within seconds. Nothing for a minute: test WSL alone, always
+with a limit, because every WSL command hangs when it is stuck (`check.ps1` too):
+
+```bash
+MSYS_NO_PATHCONV=1 timeout 40 wsl.exe -d Ubuntu -- echo alive; echo "exit $?"   # 124 = stuck
+```
+
+The phone, its cable and the Apple login are not the problem; no need to replug.
+
+1. Stop the stuck build you started.
+2. Ask the person before restarting WSL: it deletes no files, but closes everything running in Linux.
+3. `timeout 90 wsl.exe --shutdown`, then the `echo alive` test. The shutdown can hang as well.
+4. Still stuck: restart the WSL service, in PowerShell **as administrator**. The person pastes it, or Claude starts
+   it with `Start-Process powershell -Verb RunAs` after telling them to press Yes on the Windows prompt:
+   ```powershell
+   taskkill /F /IM wslservice.exe
+   Start-Sleep 4
+   Start-Service WslService
+   ```
+5. The `echo alive` test, then `check.ps1` (a restart can change WSL's address and break the port forward), then
+   build again. If the service won't restart either, restart the computer.
+
 ## 3. After installing
 
 - The person opens the app; `xtool launch` fails over this route. You cannot see the screen: ask.

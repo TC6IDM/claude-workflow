@@ -8,5 +8,6 @@ The issue, Inbox and sprint scripts, the commit guard hook, their tests{{DESIGN_
 - **To change only what is specific to this repo** (a label, a milestone, the Project number, the checks a sprint runs, the repo's rules in the SKILL text): edit `config.mjs` or the `SKILL.repo.md` file here. No library change.
 - **Found a problem in the shared part from here?** Say so to the owner (or log it as an issue in `claude-workflow`) with the repo, the command and the output. Do not patch the synced copy to get unstuck except as a throwaway test, and revert it.
 - **Behind?** `node <path to claude-workflow>/sync.mjs . --check` says whether this repo's synced files match the library. Run it before starting a sprint on a long-idle repo, and after pulling the library.
+- **Claude's memory is in this repo**, one folder per person: `docs/claude-memory/<login>/`. If this session's memory folder is anywhere else, say so and offer the set-up in `docs/claude-memory/README.md`. Everyone who can see the repo can read it: nothing private goes in.
 - **{{PRIVACY}}**
 - The first-time setup of another repo is in `claude-workflow`'s README ("Adding a repo").

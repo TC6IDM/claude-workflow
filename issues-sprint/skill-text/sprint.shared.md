@@ -16,6 +16,21 @@ line reports (the waiting wakes cost more there). Named `--small-at`, `--new-at`
 starting until 98%, large ones until 92%); `--weekly-new-at` and `--weekly-stop-at`
 move them; `sprint.mjs lines` shows them without starting anything.
 
+**Until January 3, 2027 at 4pm Pacific, Claude's usage counts half** (Anthropic's holiday
+offer, for the 5-hour window and the week alike; the owner, 2026-12-22). Each percent holds
+about twice the work, so issues start later in the 5-hour window, by size:
+
+| Size | Starts until (5-hour) | Normally |
+|---|---|---|
+| `size:L` | 70% | 20% |
+| `size:M` | 92% | 80% |
+| `size:S` | 98%, then checkpoint at 99% | 94%, checkpoint at 96% |
+
+On Fable: 85 / 91 / 94. The weekly lines stay as they are. `start` uses these by itself, so
+pass no line flags for it, and a sprint still running when the offer ends goes back to the
+table above on its own (`BOOST` in `verdict.mjs`; Anthropic may end it early: change its date
+there). Issue costs measured before the offer are about double what they are now.
+
 A `PostToolUse` hook (`.claude/settings.json`, `sprint.mjs budget --hook`)
 re-checks every couple of minutes while a sprint is on and puts WRAP/STOP into
 Claude's context. Without a running sprint the hook says nothing.
@@ -57,6 +72,10 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
   lets the sprint take that developer's issues as if they were the person's own
   (`--undo` takes it back). `unskip 12,34` puts passed-over issues back once their
   blocker is answered.
+- **Claude's memory is in the repo** (the owner, 2026-12-23), in `docs/claude-memory/<login>/`, so
+  a memory written during a sprint is a file change like any other: it goes in the commit of the
+  issue in hand. Memory kept anywhere else: say so at the end and offer the set-up in
+  `docs/claude-memory/README.md`.
 - It refuses a dirty working tree (ask the person: commit it with them, or stash
   it; never discard it), refuses without room in the budget, then makes the
   branch from `origin/main`. `--here` carries on an earlier sprint's branch.
@@ -174,7 +193,7 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
    So issues that edit `.claude/` or `CLAUDE.md` are not avoided.
 
    **A `size:L` issue** starts only in a keep-going sprint with a fresh window
-   (5-hour at most 20%, weekly under 92%), unless asked for now
+   (5-hour at most 20%, or 70% during the holiday offer above; weekly under 92%), unless asked for now
    (`begin N --asked`). Write its steps as boxes on the issue first and tick
    them as they land. Stuck after two honest tries: `wip/issue-N`, a comment
    saying where it stopped, `skip`.

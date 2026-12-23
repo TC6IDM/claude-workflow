@@ -156,6 +156,19 @@ test('the board-tidy workflow arrives on a sync when the repo has none, and is t
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
+test('the memory page arrives on a sync when the repo has none, and is the repo\'s own after', () => {
+  const repo = freshRepo();
+  try {
+    sync(repo, '--prefix', 'demo', '--init'); sync(repo);
+    const page = join(repo, 'docs/claude-memory/README.md');
+    assert.match(readFileSync(page, 'utf8'), /autoMemoryDirectory/);
+    writeFileSync(page, 'our own words\n');
+    assert.equal(sync(repo).status, 0);
+    assert.equal(readFileSync(page, 'utf8'), 'our own words\n');
+    assert.equal(sync(repo, '--check').status, 0, 'its own copy is not drift');
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
 test('iOS on Windows comes only when switched on, and the repo\'s settings survive a sync', () => {
   const repo = freshRepo();
   try {

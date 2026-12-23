@@ -105,6 +105,7 @@ if (flag('github') && filled) {
   }
 } else if (filled) left.push(`node setup.mjs ${target} --github (or bootstrap.mjs, then board-sync.mjs): labels, milestones, the board with every view and column, the Inbox`);
 
+left.push('Claude\'s memory: once per computer, the steps in docs/claude-memory/README.md (autoMemoryDirectory in .claude/settings.local.json)');
 left.push('on the board: Workflows → "Auto-add to project" on, for this repo (GitHub\'s API can\'t switch it on)');
 for (const e of extras) left.push(`.claude/skills/${PREFIX}-${e.name}: ${e.then}`);
 left.push(`a PROJECT_TOKEN secret (a classic token with the repo, project, read:org and read:discussion scopes; the same token can serve several repos) in the repo's Actions secrets, for the board-tidy workflow${slug ? `: https://github.com/${slug}/settings/secrets/actions` : ''}`);

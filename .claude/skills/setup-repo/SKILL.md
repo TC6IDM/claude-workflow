@@ -65,6 +65,10 @@ Then read the diff:
 - `CLAUDE.md`: only the section was added. A rule of the repo's that contradicts it (how commits are asked for,
   where the to-do list lives) is a question, not something to rewrite.
 - `.github/`: existing files untouched.
+- `docs/claude-memory/README.md` is there: every repo keeps Claude's memory in itself, one folder per person (the
+  owner, 2026-12-23). Do its "Once per computer" steps for this one: make the person's folder, read over what the
+  old folder holds with them before copying it (a **public** repo shows it to everyone), and add
+  `autoMemoryDirectory` to `.claude/settings.local.json`, which must be in `.gitignore`.
 - The shared tests pass.
 
 ## 4. GitHub: labels, milestones, the board, the Inbox
