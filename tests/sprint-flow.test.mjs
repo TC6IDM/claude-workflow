@@ -292,6 +292,15 @@ test("in a public repo nothing is started on an issue or PR the owner did not op
     r = t.sprint('begin', '8');
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /#8 claimed/);
+
+    // A yes to merging names the commit; anything else records nothing
+    const sha = 'a'.repeat(40), yes = ['--said', 'merge 41'];
+    for (const bad of [['41', '--merge', 'aaaaaaa'], ['41', '--merge'], ['8,41', '--merge', sha]]) {
+      assert.equal(t.sprint('approve', ...bad, ...yes).status, 1, bad.join(' '));
+    }
+    assert.ok(!t.state().outsideOk.some(a => a.n === 41));
+    assert.equal(t.sprint('approve', '41', '--merge', sha, ...yes).status, 0);
+    assert.equal(t.state().outsideOk.find(a => a.n === 41).merge, sha);
   } finally { t.done(); }
 });
 
