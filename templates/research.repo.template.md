@@ -1,6 +1,6 @@
 ---
 name: __P__-research
-description: "Overnight research run: map the whole project, brainstorm on its own first, research competitors, audit every screen for AI slop, audit code/security/perf/docs, and file every finding as an evidence-backed GitHub issue labelled awaiting-maintainer-decision, with a ledger, a resumable STATE.md and an index issue. Paced by the 5-hour and weekly limits like the sprint: pauses near the limit, waking the chat every 55 minutes, and resumes after the reset. Use for 'deep research', 'overnight research', 'find everything that could be fixed or added', 'audit the whole app and file issues'. Changes no app code."
+description: "Overnight research run: map the whole project, brainstorm on its own first, research competitors, audit every screen for AI slop, audit code/security/perf/docs, and file every finding as an evidence-backed GitHub issue labelled awaiting-maintainer-decision, with a ledger, a resumable STATE.md and an index issue. Paced by the 5-hour and weekly limits like the sprint: pauses near the limit, waking the chat every 50 minutes, and resumes after the reset. Use for 'deep research', 'overnight research', 'find everything that could be fixed or added', 'audit the whole app and file issues'. Changes no app code."
 ---
 
 # Overnight research

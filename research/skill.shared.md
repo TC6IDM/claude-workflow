@@ -26,9 +26,9 @@ to run `research.mjs pace` every ~10 tool calls (~5 when it starts above 75%) an
 what it has and return at once. Its prompt also forbids starting agents of its own (a skill such as a security audit
 may fan out by itself: say "do it yourself, sequentially, no Agent tool"), and says to write its output file within its
 first ten tool calls (an empty array) and after every finding, so a cut-off loses nothing. Prefer sonnet for agents.
-**Pause: wake the chat every 55 minutes, never one long wait** (the maintainer's standard; the prompt cache lives an hour, so a wake at 55 minutes reads the whole context at a tenth of the price, and a run that sleeps for hours comes back cold). Every pause is a chain of wakes at most 3300 s apart, each wake one `pace`, the next wake started until GO, then the run carries on where STATE.md says:
-- under `/loop`: `ScheduleWakeup` with `delaySeconds = min(3300, resumeIn)` and the same prompt (exactly the sprint's §4);
-- without `/loop`: start `node research.mjs wait --once` in the background (one chunk of at most 55 minutes; exit 0 at GO, 10 still waiting). Its exit wakes the chat; on 10, start the next one. A REPL script has a **hard 2-hour wall clock**, so never await more than one chunk in a script.
+**Pause: wake the chat every 50 minutes, never one long wait** (the maintainer's standard; the prompt cache lives an hour, so a wake at 50 minutes reads the whole context at a tenth of the price, and a run that sleeps for hours comes back cold). Every pause is a chain of wakes at most 3000 s apart, each wake one `pace`, the next wake started until GO, then the run carries on where STATE.md says:
+- under `/loop`: `ScheduleWakeup` with `delaySeconds = min(3000, resumeIn)` and the same prompt (exactly the sprint's §4);
+- without `/loop`: start `node research.mjs wait --once` in the background (one chunk of at most 50 minutes; exit 0 at GO, 10 still waiting). Its exit wakes the chat; on 10, start the next one. A REPL script has a **hard 2-hour wall clock**, so never await more than one chunk in a script.
 
 Say in the chat, at each wake, where the run is and when the next wake is. Run `pace` before every wave and between phases. `file` checks it every 10 issues and stops only at STOP (exit 3), resumable: filing costs no model tokens.
 Keep the machine awake for an overnight run (on Windows a background PowerShell holding SetThreadExecutionState(ES_CONTINUOUS|ES_SYSTEM_REQUIRED); on a Mac `caffeinate -i`).

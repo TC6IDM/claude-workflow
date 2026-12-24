@@ -45,7 +45,7 @@ test('a flag is read only when it is there (coverage printed nothing without --t
 
 test('the shared text keeps the owner\'s standards', () => {
   const shared = readFileSync(new URL('../research/skill.shared.md', import.meta.url), 'utf8');
-  assert.match(shared, /wait --once/, 'a paused run wakes the chat in chunks of at most 55 minutes');
+  assert.match(shared, /wait --once/, 'a paused run wakes the chat in chunks of at most 50 minutes');
   assert.doesNotMatch(shared, /impact ≥3 becomes a finding/, 'every idea is logged, impact sets the severity');
   assert.match(shared, /[Mm]ake the mock-ups/, 'a look question offers mock-ups first');
   assert.match(shared, /COVERAGE\.md/, 'the coverage gate');
