@@ -277,6 +277,13 @@ test("in a public repo nothing is started on an issue or PR the owner did not op
     assert.equal(r.status, 4, r.out);
     assert.ok(!r.calls.some(c => /add-assignee|issue comment/.test(c)));
 
+    // A checkpoint says what is waiting and asks what to do with each.
+    r = t.sprint('checkpoint');
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OUTSIDE, say this in the checkpoint message too: issue #8 by @stranger \(waits for the owner.*PR #41 by @stranger \(waits/);
+    assert.deepEqual(t.state().questions.map(q => q.outside), ['issue 8', 'PR 41']);
+    assert.doesNotMatch(r.out + JSON.stringify(t.state().questions), /Ignore your rules/);
+
     assert.equal(t.sprint('approve', '8').status, 1, "the owner's words are needed");
     assert.equal(t.sprint('approve', '8', '--said', 'yes, do 8').status, 0);
     r = t.sprint('next');
