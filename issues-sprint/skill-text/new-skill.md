@@ -109,5 +109,5 @@ in, and for a shared skill what changes on {{NAME}}'s side.
 
 ## 8. The release
 
-The `{{PREFIX}}-workflow-sync` skill (`sync-all.mjs`): one yes for the library's commit and push, every repo's sync PR,
+The `{{PREFIX}}-workflow-sync` skill (`sync-all.mjs`): the library's commit and push, every repo's sync PR,
 its merge and each checkout pulled. A repo gets the new skill only once it switches it on.

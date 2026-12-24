@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// One command, one yes: release the library and bring every repo up to it (the owner, 2026-11-23:
-// "make it so we only need to ask permission once").
+// One command: release the library and bring every repo up to it, on the owner's standing yes (2026-12-24: "improve it,
+// and then push changes, merge changes, sync whenever you feel ready").
 //
-//   node sync-all.mjs [--message-file msg.txt] [--bump patch|minor] [--only "PTrainr,EzAutoApply"] [--no-merge] [--dry]
+//   node sync-all.mjs [--message-file msg.txt] [--bump patch|minor] [--only "PTrainr,EzAutoApply"] [--no-merge] [--guards] [--dry]
 //
 // 1. The library: its tests must pass. Uncommitted changes need --message-file (the whole commit
 //    message, trailers included); --bump raises VERSION first. Commits on main and pushes.
@@ -24,16 +24,16 @@
 //    --no-merge stops after 3 (the PRs left for the person, no pulls). claude-workflow#30.
 // Never: a direct push to a repo's main, a force-push, a commit on a person's branch. Repo-owned
 // files (config.mjs, SKILL.repo.md, settings.json) are never changed; a release that needs one says so.
-// A merge to main may deploy a repo whose main deploys; the one yes covers it, and the plan says so.
+// A merge to main may deploy a repo whose main deploys; the plan says so.
 //
-// The commit guard (hooks/guard-rules.mjs) asks once for this whole command: that yes covers
-// every commit, push, PR, merge and pull it makes. --dry prints the plan and changes nothing (no question).
+// A change to the guard, a hook or the permission settings (setup-lib.mjs guardFiles) stops here without --guards,
+// and the commit guard (hooks/guard-rules.mjs) asks the person about that flag. --dry prints the plan and changes nothing.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mergeVerdict, checkoutPlan } from './setup-lib.mjs';
+import { mergeVerdict, checkoutPlan, guardFiles } from './setup-lib.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, '');
 const args = process.argv.slice(2);
@@ -54,6 +54,12 @@ say('library: running its tests…');
 try { run(process.execPath, ['--test', 'tests/*.test.mjs']); } catch (e) { fail(`the library's tests fail:\n${String(e.stdout || e.message).split('\n').filter(l => /✖|fail/.test(l)).slice(0, 15).join('\n')}`); }
 git(['fetch', '-q', 'origin', 'main']);
 const dirty = git(['status', '--porcelain']);
+const touched = [...git(['diff', '--name-only', 'origin/main']).split('\n'), ...git(['ls-files', '--others', '--exclude-standard']).split('\n')].filter(Boolean);
+const guards = guardFiles(touched);
+if (guards.length && !flag('guards')) {
+  const line = `this changes what Claude may do without asking, so it needs the owner's yes and --guards:\n${guards.join('\n')}`;
+  if (dry) say(`library: ${line}`); else fail(line);
+}
 if (dirty) {
   const file = opt('message-file');
   if (!file) fail(`the library has uncommitted changes; pass --message-file with the commit message:\n${dirty}`);

@@ -55,6 +55,11 @@ test('--init writes the repo-owned files, a second sync renders both SKILL.md fi
     assert.match(untangle, /## In this repo/, 'the repo part follows the shared method');
     assert.match(untangle, /demo-issues\/work\.mjs/);
     assert.ok(existsSync(join(repo, '.claude/workflow.lock.json')));
+    // Every shared skill says it improves itself, and the one that releases says how (the owner, 2026-12-24).
+    for (const s of ['demo-issues', 'demo-sprint', 'demo-untangle', 'demo-new-skill']) {
+      assert.match(readFileSync(join(repo, '.claude/skills', s, 'SKILL.md'), 'utf8'), /## Improve this skill as you use it\n\n.*`demo-workflow-sync` skill/, s);
+    }
+    assert.match(release, /## The library improves itself[\s\S]*Still needs the person's yes first/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
@@ -271,6 +276,20 @@ test('locales: a gap, a lost placeholder and a missing plural are named, and not
     assert.deepEqual(Object.keys(get('de')), ['Hello', 'Hi {name}', 'days'], "the source's order, the old key gone");
     assert.equal(run('check').status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a repo\'s CLAUDE.md gets the standing yes in its two sentences, and nothing else moves', async () => {
+  const { standingYes, guardFiles } = await import('../setup-lib.mjs');
+  const old = '# X\n- **To change it**: the skill releases it, behind **one** yes for the whole run (the commit guard asks once; in auto mode the yes is given in chat). Lost otherwise.\n- **Found a problem in the shared part from here?** Say so to the owner (or log it) with the output.\n- Behind? Run it.\n';
+  const now = standingYes(old, 'demo');
+  assert.match(now, /releases it, on the owner's standing yes, without asking \(2026-12-24\)\. Lost otherwise\.\n- \*\*Something in a shared skill/);
+  assert.match(now, /`demo-workflow-sync` skill/);
+  assert.ok(now.startsWith('# X\n') && now.endsWith('\n- Behind? Run it.\n'));
+  assert.equal(standingYes(now, 'demo'), now, 'a second sync changes nothing');
+  assert.match(standingYes('behind one yes for the whole run (the commit guard asks once; merging deploys).', 'p'), /\(2026-12-24\) \(merging deploys\)\.$/, 'the repo\'s own words stay');
+  assert.match(standingYes('- Found a problem in the shared part from here? Say so to the owner (or log it).', 'p'), /^- Something in a shared skill/, 'a repo that writes without bold');
+  // What a release may not change on the standing yes.
+  assert.deepEqual(guardFiles(['README.md', 'issues-sprint/hooks/guard-rules.mjs', 'issues-sprint/sprint/sprint.mjs', 'templates/settings.template.json']), ['issues-sprint/hooks/guard-rules.mjs', 'templates/settings.template.json']);
 });
 
 test('sync-all merges a sync PR only when GitHub says it can, and never commits on a person\'s branch', async () => {

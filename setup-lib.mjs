@@ -55,6 +55,20 @@ export function withSection(claudeMd, section) {
 }
 
 
+// The files that say what Claude may do without asking. A release that changes one needs --guards, and the
+// commit guard asks the owner about it; every other improvement goes out on the standing yes (2026-12-24).
+export const guardFiles = files => files.filter(f => /^(issues-sprint\/hooks\/|templates\/settings\.template\.json$)/.test(f));
+
+// A repo's CLAUDE.md is its own, but its "Shared workflow library" section said to ask before improving the
+// library. This brings those two sentences up to the standing yes, and leaves every other word alone.
+export function standingYes(claudeMd, prefix) {
+  return claudeMd
+    .replace(/behind (?:\*\*)?one(?:\*\*)? yes for the whole run \(the commit guard asks once(?:; in auto mode the yes is given in chat)?(\)|; )/,
+      (m, end) => `on the owner's standing yes, without asking (2026-12-24)${end === ')' ? '' : ' ('}`)
+    .replace(/^- (\*\*)?Found a problem in the shared part from here\?(\*\*)? Say so to the owner .*$/m,
+      (m, b = '') => `- ${b}Something in a shared skill or script wrong, missing or slow?${b} Fix it in \`claude-workflow\` yourself, without being asked, and release it when it is ready. How, and what still needs a yes (anything that loosens a guard, a permission or a "never"): the \`${prefix}-workflow-sync\` skill, "The library improves itself". Never patch the synced copy here except as a throwaway test, and revert it.`);
+}
+
 // sync-all.mjs, after the PRs (claude-workflow#30). GitHub's answer for a sync PR -> what to do with it:
 // 'merge', 'wait' (still computing), 'conflicts', or 'blocked (<why>)'. Pending or failing checks that
 // branch protection does not require (UNSTABLE) do not hold a merge: the repo's shared tests passed in the run.

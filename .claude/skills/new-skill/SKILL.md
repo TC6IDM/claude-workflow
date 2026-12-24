@@ -14,4 +14,4 @@ prefix and name, and `{{!PREFIX}}` is the token `{{PREFIX}}` itself. The helper 
   and `npm test` with it.
 - Moving a repo's skill here needs the owner's yes, asked on its own. The repo's side (its `SKILL.repo.md`, the switch in
   its `config.mjs`, old files removed) is a change in that repo, on a branch, under its rules.
-- This skill never commits or pushes. The release is the `workflow-sync` skill (`sync-all.mjs`, one yes).
+- This skill never commits or pushes. The release is the `workflow-sync` skill (`sync-all.mjs`).

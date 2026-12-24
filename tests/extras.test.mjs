@@ -48,7 +48,7 @@ test('names, descriptions and shared text are made the way a sync reads them', (
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), 'cw-new-skill-'));
   const lib = join(dir, 'lib');
-  for (const f of ['extras.mjs', 'README.md', 'new-skill.mjs', 'sync.mjs', 'VERSION', 'templates', 'issues-sprint', 'design', ...EXTRAS.map(e => e.name)]) cpSync(join(ROOT, f), join(lib, f), { recursive: true });
+  for (const f of ['extras.mjs', 'README.md', 'new-skill.mjs', 'sync.mjs', 'setup-lib.mjs', 'VERSION', 'templates', 'issues-sprint', 'design', ...EXTRAS.map(e => e.name)]) cpSync(join(ROOT, f), join(lib, f), { recursive: true });
   writeFileSync(join(lib, 'repos.json'), JSON.stringify({ repos: [{ name: 'Sample Shop', path: '../sample-shop' }] }));
   const repo = join(dir, 'sample-shop');
   const skill = join(repo, '.claude', 'skills', 'ss-field-notes');

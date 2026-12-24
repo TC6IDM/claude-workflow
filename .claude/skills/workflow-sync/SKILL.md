@@ -1,14 +1,18 @@
 ---
 name: workflow-sync
-description: 'Release this library and bring every project that uses it up to the new version in one go, with one permission question: the tests, a VERSION bump, the library commit and push, then in each repo of repos.json a sync branch, its tests, a commit, a push and a PR (an open sync PR is updated, not duplicated), each PR merged, and every local checkout pulled up to the new main. Use when working in claude-workflow and asked to "sync all", "sync every project", "sync the workflow", "release", "ship this to the repos", or after changing issues-sprint/, design/ or templates/.'
+description: 'Release this library and bring every project that uses it up to the new version in one go: the tests, a VERSION bump, the library commit and push, then in each repo of repos.json a sync branch, its tests, a commit, a push and a PR (an open sync PR is updated, not duplicated), each PR merged, and every local checkout pulled up to the new main. Use when working in claude-workflow and asked to "sync all", "sync every project", "sync the workflow", "release", "ship this to the repos", after changing issues-sprint/, design/ or templates/, or when something here turns out wrong, missing or slow (fix it without being asked).'
 ---
 
 # Release claude-workflow to every project
 
 This folder is the library. The projects that use it are listed in `repos.json`, each with the path of its
-checkout relative to this folder. `sync-all.mjs` does the whole release: **one command, one yes.** It is the
+checkout relative to this folder. `sync-all.mjs` does the whole release in **one command**. It is the
 same release the projects' own `<prefix>-workflow-sync` skill runs from inside a project; this skill is for a
 session opened here.
+
+**The library improves itself:** the owner's standing yes (2026-12-24) covers improving and releasing it without being
+asked. What that covers, and what still needs a yes, is "The library improves itself" in
+`issues-sprint/skill-text/workflow-sync.md`: read it first.
 
 ## 1. Check the change
 
@@ -27,19 +31,16 @@ session opened here.
   asks for.
 - Choose the bump: `patch` for a fix or wording, `minor` for a new command, flag, hook, skill or behaviour.
 
-## 3. Plan, then ask once
+## 3. Look at the plan
 
 ```
-node sync-all.mjs --dry [--only "<name>,<name>"]
+node sync-all.mjs --dry [--message-file <file>] [--bump patch|minor] [--only "<name>,<name>"]
 ```
 
 This prints the plan (the library commit, which projects' PRs would be updated or opened, which are already
-current or missing, what each local checkout would do) and changes nothing. Show the person that plan in a few
-lines and ask for **one** yes for all of it: the library's commit and push to `main`, in every project a branch,
-a commit, a push, a PR **and its merge**, and every local checkout pulled. Say that a merge to `main` may deploy
-a project whose `main` deploys. That yes is the commit, push and merge yes every project's rules require, for
-this run only. `--no-merge` stops at the PRs. `--only` limits the run
-to the projects named (as `repos.json` names them).
+current or missing, what each local checkout would do) and changes nothing. Read it: only your own change is
+released. A merge to `main` may deploy a project whose `main` deploys, so release several improvements at a time.
+`--no-merge` stops at the PRs. `--only` limits the run to the projects named (as `repos.json` names them).
 
 ## 4. Run it
 

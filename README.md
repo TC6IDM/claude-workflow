@@ -27,15 +27,16 @@ Each repo says this in its own CLAUDE.md, under "Shared workflow library" (the t
 1. **Never edit a synced file in a repo.** It is overwritten by the next sync, and
    `node <this repo>/sync.mjs . --check` fails on it.
 2. **A change to shared behaviour** (a script bug, a new sprint flag, a guard rule, shared SKILL text, the
-   redesign method) **is made here**: edit, `npm test`, bump `VERSION`, commit and push (the owner's yes, as
-   for any commit), then sync **each** repo on its own branch and open a PR in each. Fixing it in one repo
+   redesign method) **is made here**: edit, `npm test`, bump `VERSION`, commit and push (on the owner's standing yes,
+   2026-12-24: no asking, except for a change to the guard, a hook or the permission settings), then sync **each** repo on its own branch and open a PR in each. Fixing it in one repo
    only would be lost on the next sync and the other repos would never get it.
 3. **A change specific to one repo** (a label, a milestone, the Project number, the build checks a sprint
    runs, the repo's rules in the SKILL text, its sweep states) is made in that repo's `config.mjs` or
    `SKILL.repo.md` / `layout.config.mjs`. Nothing changes here.
-4. **Found a problem in the shared part while working in a repo?** Tell the owner, or log an issue in this
-   repo (repo, command, output). Do not patch the synced copy to get unstuck, except as a throwaway test
-   that is reverted.
+4. **The library improves itself.** Something in a shared skill or script wrong, missing or slow: whoever meets
+   it, Claude included, fixes it here without being asked, with a test, and releases it when it is ready
+   ("The library improves itself" in `issues-sprint/skill-text/workflow-sync.md`: how, and what still needs a
+   yes). Never patch the synced copy to get unstuck, except as a throwaway test that is reverted.
 5. **Behind?** `node <this repo>/sync.mjs . --check` says whether a repo matches the library. Run it before a
    sprint on a long-idle repo.
 
@@ -46,13 +47,14 @@ cd Desktop/claude-workflow
 # 1. edit issues-sprint/, design/ or templates/; npm test
 # 2. look at the plan (changes nothing, asks nothing):
 node sync-all.mjs --dry
-# 3. one yes, then all of it: tests, VERSION bump, library commit + push, and in every repo of repos.json
+# 3. then all of it: tests, VERSION bump, library commit + push, and in every repo of repos.json
 #    a sync branch (the open chore/claude-workflow* PR's, or a new one) in a temporary worktree,
 #    sync.mjs, the repo's shared tests, a commit, a push, and the PR opened or updated:
 node sync-all.mjs --message-file msg.txt --bump patch|minor [--only "PTrainr,EzAutoApply"]
 ```
 
-The commit guard asks once for `sync-all.mjs` (without `--dry`); that yes covers the whole run. It merges
+It asks nothing, unless the change touches the guard, a hook or the permission settings: then it stops until
+`--guards` is passed, and the commit guard asks the person about that. It merges
 each sync PR once GitHub says it can, then brings each local checkout up to the new `main` (a fast-forward,
 never a commit on the person's branch; `--no-merge` stops at the PRs). It never pushes to a repo's `main`
 directly and never force-pushes. A repo whose merge
@@ -73,7 +75,7 @@ design/          the visual-redesign method: skill text, references, sweep engin
 ios-windows/, android-mac/, …   the optional skills, for a repo that switches one on (extras.mjs lists them; new-skill.mjs adds one)
 templates/       starting files for a new repo (config, SKILL.repo.md files, the CLAUDE.md section)
 sync.mjs         copies both halves into a repo; tests/ tests sync.mjs and the sweep engine
-sync-all.mjs     releases the library, syncs, merges and pulls every repo in repos.json, behind one yes
+sync-all.mjs     releases the library, syncs, merges and pulls every repo in repos.json
 new-skill.mjs    starts an optional skill, or brings in one a repo made, and checks it (whole, and nothing private)
 .claude/skills/    for a session opened in this folder: workflow-sync (the release), setup-repo (a repo's first setup), new-skill
 ```
@@ -96,7 +98,7 @@ new-skill.mjs    starts an optional skill, or brings in one a repo made, and che
 | `design/third-party-skills.json`, `design/skills.mjs` | Which third-party design skills the method calls, by step, and unreviewed candidates. `node design/skills.mjs --repo <path>`. |
 | `templates/` | Starting `config.mjs`, the `SKILL.repo.md` files (issues, sprint, untangle), the design repo part, and the CLAUDE.md section. |
 | `issues-sprint/examples/ezautoapply/` | EzAutoApply's repo-owned SKILL parts, as split from its old SKILL.md files. |
-| `.claude/skills/workflow-sync/` | The release (`sync-all.mjs`, one yes) as a skill for a Claude session opened in this folder: "sync all" here does what each repo's `<prefix>-workflow-sync` does from inside a repo. Not synced into the repos. |
+| `.claude/skills/workflow-sync/` | The release (`sync-all.mjs`) as a skill for a Claude session opened in this folder: "sync all" here does what each repo's `<prefix>-workflow-sync` does from inside a repo. Not synced into the repos. |
 | `.claude/skills/setup-repo/` | "Adding a repo" as a skill for a session opened in this folder. Not synced into the repos. |
 | `new-skill.mjs`, `.claude/skills/new-skill/` | A new optional skill (claude-workflow#29), from this folder or from any repo as `<prefix>-new-skill`: `start <name>` writes the extra's folder, its repo template, its `extras.mjs` line, README row and config switch; `share <repo> <skill folder>` brings in a skill a repo made (its body as the shared text, the repo's prefix as `{{PREFIX}}`, its files in `<name>/skill/`), and the split into shared and repo halves follows; `check [<name>]` stops on anything missing and on every leak (a repo name, folder or prefix from `repos.json`, an email, a home path, a token, a repo's own issue number, a link to another of the owner's repos). `tests/extras.test.mjs` runs the check on every extra. It never commits: the release is `workflow-sync`. |
 | `tests/` | `sync` and the layout sweep (it plants defects in fixture pages and checks the sweep reports them). `npm test`. |
