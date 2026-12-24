@@ -182,7 +182,9 @@ merge closes the issue; the board's "Item closed" workflow moves the card).
    `work.mjs done N --note "…"` closes it, moves the card to Done, and closes the
    parent once its last sub-issue is closed.
 5. **After opening a PR and after a merge:** `work.mjs tidy` moves every closed
-   issue's card to Done, closes parents whose sub-issues are all closed, and
+   issue's card to Done, closes parents whose sub-issues are all closed, closes
+   an issue In Review for a day that has nothing left to merge (a decision built
+   under other issues, research: no open PR names it, its own PRs are merged), and
    archives done cards, then updates the **Ready** column (`work.mjs ready`):
    every card nothing blocks, whoever's it is (open, not a parent or the Inbox,
    no open "blocked by" link, no `status:blocked`, `status:needs-decision`,
