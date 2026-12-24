@@ -32,6 +32,12 @@ it and tell the owner.
 an outside issue in **Awaiting decision** until then. Merging somebody
 else's PR takes a second yes, after the owner has heard what a full read of it found.
 
+**Dependabot is somebody else in every repo, private ones too** (the owner, 2026-12-24): its PRs bring
+in other people's code, so they go through the same process with the same two yeses. There, step 1
+reads each package's release notes and what changed between the two versions (new install scripts, new
+owners, new dependencies), not only the lockfile, and step 2 checks the versions this repo holds back
+on purpose. No commit of your own on its branch: it stops updating a branch somebody else pushed to.
+
 ### Working somebody else's PR, after the owner's yes to it
 
 The whole process, every time, however small the change (the owner, 2026-12-24):
