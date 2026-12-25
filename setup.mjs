@@ -6,6 +6,7 @@
 //
 // 1. The scripts: sync.mjs --init on a repo with no config yet (config.mjs and the SKILL.repo.md
 //    files from templates/), otherwise sync.mjs.
+//    With the redesign method, the third-party design skills it reads that the repo lacks (git, the network).
 // 2. .claude/settings.json: the guard, permission, budget, compaction and Inbox hooks and the status
 //    line, merged in. The repo's own hooks, permissions and status line are kept.
 // 3. CLAUDE.md: the "Shared workflow library" section, when it has none.
@@ -50,6 +51,13 @@ const syncArgs = [join(HERE, 'sync.mjs'), REPO, '--prefix', PREFIX, ...(flag('de
 try {
   if (fresh) say(node([...syncArgs, '--init']).trim().split('\n').slice(-3).map(l => '  ' + l).join('\n'));
   if (!dry) say(node(syncArgs).trim().split('\n').slice(-2).map(l => '  ' + l).join('\n'));
+  // 1b. the third-party skills the redesign method reads (claude-workflow#35): the one part of a setup that fetches.
+  const designs = existsSync(skills) ? readdirSync(skills).find(d => existsSync(join(skills, d, 'scripts', 'design-skills.mjs'))) : null;
+  if (!dry && designs) {
+    const tool = join(skills, designs, 'scripts', 'design-skills.mjs');
+    try { say(node([tool, '--install']).trim().split('\n').map(l => '  ' + l).join('\n')); }
+    catch (e) { say(String(e.stdout || e.message).trim().split('\n').map(l => '  ' + l).join('\n')); left.push(`the design skills that did not come: node ${relative(REPO, tool).replace(/\\/g, '/')} --install`); }
+  }
 } catch (e) { say(`  sync.mjs failed: ${String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-3).join(' ')}`); process.exit(1); }
 
 let cfg = null;

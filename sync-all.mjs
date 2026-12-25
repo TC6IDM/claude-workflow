@@ -10,6 +10,8 @@
 //    - an open sync PR (head chore/claude-workflow*) is updated: its branch, main merged in;
 //      otherwise a new branch chore/claude-workflow-<version> from origin/main;
 //    - sync.mjs, then the repo's shared tests (`node --test .claude/tests/*.test.mjs`);
+//    - with the redesign method, the third-party design skills it reads that the repo lacks (design-skills.mjs
+//      --install, claude-workflow#35); one that will not come is reported and holds nothing up;
 //    - one commit, a push, and the PR opened or its title and description brought up to date
 //      (every library change since the repo's main last synced).
 //    A repo already at this version, or one whose tests fail or whose merge conflicts, is left
@@ -120,6 +122,14 @@ for (const r of selected) {
   }
   try { run(process.execPath, [join(HERE, 'sync.mjs'), dir]); }
   catch (e) { results.push([tag, `FAILED sync.mjs (worktree kept at ${dir}): ${String(e.stdout || e.message).split('\n').slice(-3).join(' ')}`]); continue; }
+  const skillsIn = join(dir, '.claude', 'skills');
+  const method = existsSync(skillsIn) ? readdirSync(skillsIn).find(d => existsSync(join(skillsIn, d, 'scripts', 'design-skills.mjs'))) : null;
+  if (method) {
+    let said;
+    try { said = run(process.execPath, [join(skillsIn, method, 'scripts', 'design-skills.mjs'), '--install'], dir, { timeout: 20 * 60000 }); }
+    catch (e) { said = String(e.stdout || e.message).trim(); }
+    for (const l of said.split('\n').filter(x => /^(brought|FAILED|left alone)/.test(x))) say(`${tag}: design skill ${l}`);
+  }
   try { run(process.execPath, ['--test', '.claude/tests/*.test.mjs'], dir); }
   catch (e) { results.push([tag, `FAILED its tests (worktree kept at ${dir}): ${String(e.stdout || '').split('\n').filter(l => /✖/.test(l)).slice(0, 5).join(' | ')}`]); continue; }
   // The board, whatever the files say: a board can lag even when the scripts are current.

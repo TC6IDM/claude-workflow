@@ -1,40 +1,16 @@
 #!/usr/bin/env node
-// Prints the third-party design skills by step of the visual-redesign loop, and what is not yet
-// installed in a repo.
+// The third-party design skills of the visual-redesign method, from this folder. The list and the work are in
+// visual-redesign/scripts/design-skills.{json,mjs}, which every repo with the method has too.
 //
-//   node design/skills.mjs                  the whole list, by step
-//   node design/skills.mjs --repo <path>    mark what that repo's .claude/skills already has
-//   node design/skills.mjs --candidates     the unreviewed candidates, with install commands
-//
-// It installs nothing: `npx skills add <source>` is run by a person, after reading the skill.
-import { existsSync, readdirSync } from 'node:fs';
+//   node design/skills.mjs --repo <path>                 every skill by step: where that repo has it, or that it is missing
+//   node design/skills.mjs --repo <path> --install [a,b] bring the missing core ones, or the ones named
+//   node design/skills.mjs --candidates                  skills found but not reviewed, with install commands
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { main } from './visual-redesign/scripts/design-skills.mjs';
 
-const manifest = JSON.parse(readFileSync(fileURLToPath(new URL('./third-party-skills.json', import.meta.url)), 'utf8'));
 const args = process.argv.slice(2);
-const repoArg = args.indexOf('--repo') >= 0 ? resolve(args[args.indexOf('--repo') + 1]) : null;
-const have = new Set();
-if (repoArg) {
-  for (const base of [join(repoArg, '.claude', 'skills'), join(repoArg, '.agents', 'skills')]) {
-    if (existsSync(base)) for (const d of readdirSync(base)) have.add(d);
-  }
-}
-
 if (args.includes('--candidates')) {
-  console.log(manifest.candidates.about + '\n');
-  for (const c of manifest.candidates.items) console.log(`${c.ref}  (${c.installs})\n    ${c.fits}\n    npx skills add ${c.ref}\n`);
-  process.exit(0);
-}
-
-const rows = manifest.installed.map(s => ({ ...s, here: repoArg ? have.has(s.skill) : null }));
-const byStep = new Map();
-for (const r of rows) for (const step of r.step.split(',').map(x => x.trim().replace(/ \(.*\)/, ''))) {
-  (byStep.get(step) || byStep.set(step, []).get(step)).push(r);
-}
-for (const step of [...byStep.keys()].sort()) {
-  console.log(`Step ${step}`);
-  for (const r of byStep.get(step)) console.log(`  ${r.here === null ? ' ' : r.here ? '✓' : '·'} ${r.skill}  [${r.source}]  ${r.use}`);
-}
-if (repoArg) console.log(`\n✓ installed in ${repoArg}, · not installed there. Install: npx skills add <source>`);
+  const { candidates } = JSON.parse(readFileSync(new URL('./third-party-skills.json', import.meta.url), 'utf8'));
+  console.log(candidates.about + '\n');
+  for (const c of candidates.items) console.log(`${c.ref}  (${c.installs})\n    ${c.fits}\n    npx skills add ${c.ref}\n`);
+} else process.exitCode = await main(args);

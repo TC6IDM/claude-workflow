@@ -95,7 +95,8 @@ new-skill.mjs    starts an optional skill, or brings in one a repo made, and che
 | `research/` | The overnight research run (`RESEARCH_SKILL = true`, or `--research`): map the project, brainstorm alone first, competitors, UI and code audits, and every finding filed as an issue labelled `awaiting-maintainer-decision`, with a resumable `.research/` state and ledger. `research.mjs` paces it on the sprint's budget lines (pause near the 5-hour limit, resume after the reset), checks duplicates and files the issues. The repo's local server, labels and product rules are its own. |
 | `locales/` | Translations (`LOCALES_SKILL = true`, or `--locales`): `locales.mjs` checks, adds and retires strings in every language at once, and a translator agent. Where the files are is the repo's `locales.config.mjs`; the glossary is in its `SKILL.repo.md`. |
 | `design/agents/` | Starter `today-capture` and `visual-qa` agents (a repo fills in its servers and states). |
-| `design/third-party-skills.json`, `design/skills.mjs` | Which third-party design skills the method calls, by step, and unreviewed candidates. `node design/skills.mjs --repo <path>`. |
+| `design/visual-redesign/scripts/design-skills.{json,mjs}` | The third-party design skills the method reads, by step, each with one exact version and its licence (claude-workflow#35). They are other people's work, so they are not in this library: `setup.mjs --design` and `sync-all.mjs` bring the core ones a repo lacks into `<prefix>-visual-redesign/skills/`, where no session lists them and only a step of the method reads them. A copy the repo already has is used and never replaced; `DESIGN_SKILLS_SKIP` in its config leaves one out. `sync.mjs` itself never fetches. |
+| `design/skills.mjs`, `design/third-party-skills.json` | The same tool from this folder (`node design/skills.mjs --repo <path> [--install]`), and the unreviewed candidates (`--candidates`). |
 | `templates/` | Starting `config.mjs`, the `SKILL.repo.md` files (issues, sprint, untangle), the design repo part, and the CLAUDE.md section. |
 | `issues-sprint/examples/ezautoapply/` | EzAutoApply's repo-owned SKILL parts, as split from its old SKILL.md files. |
 | `.claude/skills/workflow-sync/` | The release (`sync-all.mjs`) as a skill for a Claude session opened in this folder: "sync all" here does what each repo's `<prefix>-workflow-sync` does from inside a repo. Not synced into the repos. |
@@ -162,6 +163,7 @@ linkedRepoOf BOARD boardFields`. A config from before an option was added works 
 | Ride The Bus (private repo) | `rtb` | yes (`rtb-visual-redesign`; sweep config = the old `layout-audit.mjs` walker) | ask always, builds denied | a `chore/claude-workflow` PR |
 | PTrainr (private, repo `PTrainer`) | `ptrainr` | yes (`ptrainr-visual-redesign`, renamed from `ptrainr-redesign`; its walker is `layout.config.mjs`) | ask always | a `chore/claude-workflow` PR |
 | Multi-MP3 (public) | `mmp` | not installed (its UI was redesigned in October; add `--design` when the next redesign starts) | ask always, full-library downloads denied | a `chore/claude-workflow-setup` PR |
+| Portfolio (public, repo `TC6IDM.github.io`) | `site` | not installed (it has its own `site-design` skill; the third-party skills are brought into its `.claude/skills/`, which it keeps out of git) | ask always | a `chore/claude-workflow` PR |
 
 ## What may go in here
 
@@ -199,7 +201,7 @@ from that repo's config, not from this package.
   was not re-run against a live board here. The "each finished issue records how much usage it took" line of
   #45 is in `sprint.mjs` (`finish` writes it).
 - The linked-repos section of the sprint SKILL text is still in EzAutoApply's repo part, not the shared text.
-- `design/third-party-skills.json` candidates are unreviewed; none are installed.
+- `design/third-party-skills.json` candidates are unreviewed; none are installed. A pinned design skill is moved to a newer version by hand, after reading the whole difference.
 - The ported sweeps were run on a subset of states against the real apps (Ride The Bus intro/board/hold/
   takeover on desktop; PTrainr sign-in, trainer dashboard and two dialogs on phone, plus axe). A full run in
   each repo is the next check.

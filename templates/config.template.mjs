@@ -25,6 +25,8 @@ export const GUARD_DENY = [];
 export const GUARD_ASK_ALWAYS = false;
 
 export const DESIGN = false;                                    // true: every sync brings the visual-redesign method
+// The redesign method brings the design skills it reads (design-skills.json). Leave one out here, with why: { hallmark: 'design.md is locked' }
+export const DESIGN_SKILLS_SKIP = {};
 export const IOS_WINDOWS = false;                               // true: every sync brings the iOS-on-Windows skill (build an iOS app with no Mac)
 export const ANDROID_MAC = false;                               // true: the Android-on-a-Mac skill (set up, build and run in the emulator)
 export const STORE_COMPLIANCE = false;                          // true: the App Store and Google Play checklists, with their checker agent
