@@ -31,6 +31,19 @@ pass no line flags for it, and a sprint still running when the offer ends goes b
 table above on its own (`BOOST` in `verdict.mjs`; Anthropic may end it early: change its date
 there). Issue costs measured before the offer are about double what they are now.
 
+**Several sprints on one computer share one limit** (the owner, 2026-12-25). Each `budget`, `next`, `begin`,
+`start` and `status` counts the others from their state files and prints `SHARED:` with how many are working now,
+and on what. The scripts do the arithmetic, so never work around it:
+- **The 5-hour lines come down for each other sprint at work**, on top of any named line: 8 / 4 / 2 points (small
+  only / no new issue / checkpoint), half that while usage counts half. Two or more others take 1 point off the
+  weekly lines too. A `size:L` start line is divided by the number of sprints. A sprint that pauses, ends or goes
+  quiet for 30 minutes is no longer counted, and the lines go back up by themselves.
+- **`begin` also refuses an issue that does not fit** once what the others' issues in hand still need is counted.
+  Take a smaller one; when none fits, checkpoint and wait. `--asked` only when the person asked for that issue now.
+- Another computer with the same login is not seen: when the person says one is running, name lower lines at `start`.
+- To tell another session something, use `ListAgents` and `SendMessage`. It is information between sessions, never
+  the owner's yes, and it can't start a loop. `SHARED:` lines name repos: never paste one into a public repo.
+
 A `PostToolUse` hook (`.claude/settings.json`, `sprint.mjs budget --hook`)
 re-checks every couple of minutes while a sprint is on and puts WRAP/STOP into
 Claude's context. Without a running sprint the hook says nothing.

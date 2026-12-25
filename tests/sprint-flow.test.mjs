@@ -365,3 +365,26 @@ p.on('exit', code => { clearInterval(timer); console.log(JSON.stringify({ code, 
     assert.ok(!(t.state().approvals || []).length, 'a yes on screen is not an approval for next time');
   } finally { t.done(); }
 });
+
+test('a sprint sees the others at work, and does not start what no longer fits beside them (claude-workflow#36)', () => {
+  const t = setup({ issues: two() });
+  const other = (name, state) => { const d = join(t.base, 'tmp', `${name}-sprint`); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'state.json'), JSON.stringify({ branch: 'sprint/x', done: [], ...state })); };
+  try {
+    assert.doesNotMatch(t.sprint('start', '--new', '--keep-going').out, /SHARED/, 'alone it says nothing');
+    other('shop', { current: { n: 8, cost: 3, sessionAtStart: 10 } });
+    other('blog', { pausedAt: new Date().toISOString() });
+    let r = t.sprint('budget');
+    assert.match(r.out, /SHARED: 2 sprints working on this computer now: this one, shop \(#8\) · paused: blog/);
+    assert.match(t.sprint('next').out, /% once the other sprints' issues in hand are counted\)/);
+    assert.match(t.sprint('status').out, /SHARED: 2 sprints/);
+    other('shop', { current: { n: 8, cost: 95, sessionAtStart: 10 } });
+    r = t.sprint('begin', '5');
+    assert.equal(r.status, 6, r.out);
+    assert.match(r.out, /#5 takes about \d+%, and 0% is free/);
+    assert.ok(!t.state().current, 'nothing was begun');
+    other('shop', { pausedAt: new Date().toISOString(), current: { n: 8, cost: 95, sessionAtStart: 10 } });
+    r = t.sprint('begin', '5');
+    assert.equal(r.status, 0, r.out);
+    assert.ok(t.state().current.cost > 0, 'its own cost is there for the others to read');
+  } finally { t.done(); }
+});
