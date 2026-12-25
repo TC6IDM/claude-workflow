@@ -90,7 +90,7 @@ function setup({ issues, config = '' }) {
     return { status: r.status, out: r.stdout + r.stderr, calls: readFileSync(join(base, 'calls.log'), 'utf8').split('\n').filter(Boolean) };
   };
   const commit = (name, message, body = 'x') => { mkdirSync(join(repo, name, '..'), { recursive: true }); writeFileSync(join(repo, name), body); git('add', '-A'); git('commit', '-m', message); };
-  return { base, repo, git, gh, state, commit, sprint: node('demo-sprint/sprint.mjs'), work: node('demo-issues/work.mjs'), done: () => rmSync(base, { recursive: true, force: true }) };
+  return { base, repo, env, stateFile, git, gh, state, commit, sprint: node('demo-sprint/sprint.mjs'), work: node('demo-issues/work.mjs'), done: () => rmSync(base, { recursive: true, force: true }) };
 }
 const two = () => ({ 5: { title: 'First', labels: ['who:claude', 'size:S'] }, 6: { title: 'Second', labels: ['who:claude', 'size:M'] }, 7: { title: 'Third', labels: ['who:claude', 'size:S'] } });
 
@@ -314,5 +314,54 @@ test('a private repo has no strangers: whoever opened an issue there, a sprint m
     assert.match(r.out, /^#8 {2}/m);
     assert.equal(t.sprint('begin', '8').status, 0);
     assert.equal(t.work('start', '8').status, 0);
+  } finally { t.done(); }
+});
+
+test('a prompt answered in the terminal closes its question on the PR, with no "No answer" notice (claude-workflow#32)', () => {
+  const t = setup({ issues: two() });
+  try {
+    assert.equal(t.sprint('start', '--new').status, 0);
+    t.sprint('begin', '5'); t.commit('a.txt', 'First (#5)');
+    assert.equal(t.sprint('finish', '5', '--note', 'built it').status, 0);
+    const request = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm run odd' } });
+    const run = (script, args, input, more = {}) => spawnSync(process.execPath, [join(t.repo, '.claude', script), ...args], { cwd: t.repo, encoding: 'utf8', input, env: { ...t.env, ...more } });
+    const seen = () => readFileSync(join(t.base, 'calls.log'), 'utf8');
+    const short = { SPRINT_PERMISSION_WAIT_MINUTES: '0.02', SPRINT_PERMISSION_POLL_SECONDS: '0.5' };
+
+    // Nobody answers anywhere: the notice, and a no with the way to skip.
+    writeFileSync(join(t.base, 'calls.log'), '');
+    let r = run('hooks/permission.mjs', [], request, short);
+    assert.match(r.stdout, /"behavior":"deny"/, r.stderr);
+    assert.match(seen(), /No answer to P1/);
+    assert.equal(t.state().permissionAsks[0].status, 'no-answer');
+
+    // The after-tool hook, with a question waiting: another request leaves it open.
+    const mark = join(t.stateFile, '..', 'permission-P2.ran');
+    t.state({ permissionAsks: [...t.state().permissionAsks, { id: 'P2', key: 'Bash:npm run odd', status: 'waiting' }] });
+    run('skills/demo-sprint/sprint.mjs', ['budget', '--hook'], JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm run other' } }));
+    assert.ok(!existsSync(mark));
+    run('skills/demo-sprint/sprint.mjs', ['budget', '--hook'], request);
+    assert.ok(existsSync(mark));
+
+    // The hook itself, with the tool running beside it.
+    writeFileSync(join(t.base, 'calls.log'), '');
+    const beside = join(t.base, 'beside.mjs');
+    writeFileSync(beside, `
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const [hook, sprint, state, request] = process.argv.slice(2);
+const p = spawn(process.execPath, [hook], { stdio: ['pipe', 'pipe', 'inherit'] });
+let out = ''; p.stdout.on('data', d => { out += d; }); p.stdin.end(request);
+const waits = () => { try { return JSON.parse(readFileSync(state, 'utf8')).permissionAsks.some(a => a.id === 'P3'); } catch { return false; } };
+const timer = setInterval(() => { if (!waits()) return; clearInterval(timer); spawnSync(process.execPath, [sprint, 'budget', '--hook'], { input: request }); }, 100);
+p.on('exit', code => { clearInterval(timer); console.log(JSON.stringify({ code, out })); });
+`);
+    r = spawnSync(process.execPath, [beside, join(t.repo, '.claude/hooks/permission.mjs'), join(t.repo, '.claude/skills/demo-sprint/sprint.mjs'), t.stateFile, request],
+      { cwd: t.repo, encoding: 'utf8', timeout: 120000, env: { ...t.env, SPRINT_PERMISSION_WAIT_MINUTES: '1', SPRINT_PERMISSION_POLL_SECONDS: '1' } });
+    assert.deepEqual(JSON.parse(r.stdout), { code: 0, out: '' }, 'it decides nothing: the prompt has its answer');
+    assert.match(seen(), /P3 was answered in the terminal/);
+    assert.doesNotMatch(seen(), /No answer to/);
+    assert.equal(t.state().permissionAsks[2].status, 'terminal');
+    assert.ok(!(t.state().approvals || []).length, 'a yes on screen is not an approval for next time');
   } finally { t.done(); }
 });

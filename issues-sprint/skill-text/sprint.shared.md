@@ -207,7 +207,8 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
    `allow P<n>` makes `next` print `LATE ALLOW` and put the issue back, and the
    same request then passes without asking. A refusal from auto mode's safety
    check (no prompt at all) is handled the same way: `skip N --watched`.
-   So issues that edit `.claude/` or `CLAUDE.md` are not avoided.
+   So issues that edit `.claude/` or `CLAUDE.md` are not avoided. Answered yes in the terminal
+   instead: the hook sees the request run and closes the question on the PR.
 
    **A `size:L` issue** starts only in a keep-going sprint with a fresh window
    (5-hour at most 20%, or 70% during the holiday offer above; weekly under 92%), unless asked for now
