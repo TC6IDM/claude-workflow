@@ -50,6 +50,15 @@ t('a page wider than the screen, a clipped button, overlapping buttons, tiny typ
   for (const kind of ['frame-scrolls-x', 'clipped', 'controls-overlap', 'type-below-floor', 'text-on-text']) assert.ok(k.has(kind), `missing ${kind}; got ${[...k].join(', ')}`);
 });
 
+t('a line box of a fractional height is not text shrunk by a transform, and a real scale still is (claude-workflow#37)', async () => {
+  const page = p => `<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;font:16px sans-serif"><main>${p}</main>`;
+  const small = r => r.findings.filter(f => f.kind === 'type-below-floor');
+  const whole = await sweepWith(configFor(page('<p style="font-size:12px;line-height:17.86px">twelve pixels</p>')), env);
+  assert.deepEqual(small(whole), []);
+  const scaled = await sweepWith(configFor(page('<p style="font-size:12px;line-height:17.86px;transform:scale(0.9)">twelve, drawn smaller</p>')), env);
+  assert.ok(small(scaled).length, 'scale(0.9) draws 12px at 10.8px');
+});
+
 t('NOISE hides known by-design findings, and SHOW_ALL brings them back', async () => {
   const html = '<!doctype html><body style="margin:0"><a class="skip-link" href="#m" style="position:absolute;left:-500px;width:100px;height:20px">Skip</a><main id=m>Hi</main>';
   const cfg = { ...configFor(html), noise: /skip-link/ };
