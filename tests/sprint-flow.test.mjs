@@ -151,6 +151,25 @@ test('a finish GitHub refuses half way loses nothing, and the writes that change
     assert.match(t.sprint('next').out, /CI FAILED/);
     t.commit('c.txt', 'CI: the web job');
     assert.doesNotMatch(t.sprint('next').out, /CI FAILED/);
+
+    // The fix is checkpointed with no begin in between: the label goes on so that taking it off starts CI (claude-workflow#38).
+    const labelled = c => /issues\/40\/labels/.test(c) && /sprint(:|%3A)( |%20)running/.test(c);
+    r = t.sprint('checkpoint', '--title', 'Two things');
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(r.calls.filter(labelled).map(c => c.match(/POST|DELETE/)[0]), ['POST', 'DELETE'], r.calls.join('\n'));
+    assert.match(r.out, /so CI runs once/);
+    assert.deepEqual(t.gh().pr.labels, ['sprint: checkpoint']);
+    // Nothing new since: CI is not started again, and it does not say it was.
+    r = t.sprint('checkpoint', '--title', 'Two things');
+    assert.equal(r.calls.filter(labelled).length, 0, r.calls.join('\n'));
+    assert.doesNotMatch(r.out, /so CI runs once/);
+    assert.match(r.out, /CI does not run again/);
+    // GitHub refuses to take the label off: it says CI has not started.
+    t.commit('d.txt', 'CI: the web job again');
+    t.gh({ refuse: [{ re: 'DELETE.*running', times: 9 }] });
+    r = t.sprint('checkpoint', '--title', 'Two things');
+    assert.doesNotMatch(r.out, /so CI runs once/);
+    assert.match(r.out, /CI has not started/);
   } finally { t.done(); }
 });
 

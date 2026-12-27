@@ -273,7 +273,7 @@ const LABELS = {
 // Puts one sprint label on and the other off. The new one goes on first, so the
 // PR is never without a label in between, and only RUNNING's removal runs CI.
 // Only what changes is written (claude-workflow#13), and over REST, whose limit is apart from the board's.
-// pr: { number, labels } from openPr.
+// pr: { number, labels } from openPr. Returns true when the other label really came off.
 function sprintLabel(pr, on) {
   const off = on === RUNNING ? CHECKPOINT : RUNNING;
   const { add, remove } = labelChanges((pr.labels || []).map(l => l.name), on, off);
@@ -282,11 +282,13 @@ function sprintLabel(pr, on) {
   sh('gh', ['label', 'create', on, '--repo', REPO, '--color', LABELS[on][0], '--description', LABELS[on][1], '--force'], true);
     ghWrite(['api', '--method', 'POST', path, '-f', `labels[]=${on}`]);
   }
+  let cameOff = false;
   if (remove) {
-    try { ghWrite(['api', '--method', 'DELETE', `${path}/${encodeURIComponent(off)}`]); }
+    try { ghWrite(['api', '--method', 'DELETE', `${path}/${encodeURIComponent(off)}`]); cameOff = true; }
     catch { /* taken off by hand meanwhile */ }
   }
   pr.labels = [{ name: on }];
+  return cameOff;
 }
 const ATTRIBUTION = '🤖 Generated with [Claude Code](https://claude.com/claude-code)';
 
@@ -367,11 +369,18 @@ function prBody(s, pr, running) {
 // Pushes the branch and makes sure the PR exists and says what is on it.
 // Returns the PR's number, or null when nothing is finished yet. A PR merged
 // mid-sprint is left alone: the next finished issue opens a new one.
+// `ci` says what the last checkpoint's publish did about CI: 'started', 'same' (nothing new) or 'refused'.
+let ci = null;
 function publish(s, running) {
   const file = join(DIR, 'pr.md');
   let pr = openPr(s.branch);
+  const head = sh('git', ['rev-parse', 'HEAD']);
+  // A second checkpoint after a fix finds RUNNING already off, and taking off a label that isn't
+  // there starts nothing: put it on first when the branch has moved (claude-workflow#38).
+  const moved = head !== (s.checkpointSha ?? s.ciCheck?.sha);
   // The label goes on before the push, so the push's CI run skips.
-  if (pr && running) sprintLabel(pr, RUNNING);
+  if (pr && (running || moved)) sprintLabel(pr, RUNNING);
+  const opened = !pr;
   sh('git', ['push', '-u', 'origin', s.branch], true);
   const loose = s.done.filter(d => d.pr == null && !d.repo);
   if (!pr) {
@@ -390,7 +399,12 @@ function publish(s, running) {
   s.pr = pr.number;
   writeState(s);
   writeBody(s, pr.number, running, { title: running ? null : s.title, was: pr.body });
-  if (!running) sprintLabel(pr, CHECKPOINT); // RUNNING comes off: CI runs once
+  if (!running) {
+    const had = (pr.labels || []).some(l => l.name === RUNNING);
+    const cameOff = sprintLabel(pr, CHECKPOINT); // RUNNING comes off: CI runs once
+    ci = cameOff || opened ? 'started' : had ? 'refused' : 'same';
+    if (ci !== 'refused') { s.checkpointSha = head; writeState(s); }
+  }
   return pr.number;
 }
 
@@ -1736,7 +1750,8 @@ if (action === 'checkpoint') {
     for (const entry of (s.done || []).filter(d => d.owed)) tryLand(s, entry); // what an earlier finish could not tell GitHub
     const pr = publish(s, false);
     if (pr) { s.ciCheck = { pr, sha: sh('git', ['rev-parse', 'HEAD']), at: new Date().toISOString() }; writeState(s); }
-    console.log(pr ? `PR #${pr} checkpointed: title, body and usage updated, "${RUNNING}" off and "${CHECKPOINT}" on, so CI runs once` : 'nothing finished: no PR');
+    const ciLine = { started: `"${RUNNING}" off and "${CHECKPOINT}" on, so CI runs once`, same: 'nothing new since the last checkpoint, so CI does not run again', refused: `but "${RUNNING}" could not be taken off, so CI has not started: take it off by hand` }[ci];
+    console.log(pr ? `PR #${pr} checkpointed: title, body and usage updated, ${ciLine}` : 'nothing finished: no PR');
     // Every open question goes onto the PR as one comment, the ones asked before and
     // not answered included (claude-workflow#7); the sprint reads the answers when it resumes (`next`).
     const at = pr ?? openPr(s.branch)?.number;
