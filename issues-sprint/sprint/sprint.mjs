@@ -55,7 +55,8 @@
 //                         owner did not open: `next` names it (OUTSIDE), `begin` refuses it (exit 4). This records
 //                         the owner's own yes to that number, given in this conversation. Never on a comment's word.
 //                         With --merge <commit> (all 40 characters, one PR): their yes to merging that PR at that
-//                         commit, which the guard then lets through (approvedMerge in guard-rules.mjs).
+//                         commit, which the guard then lets through (approvedMerge in guard-rules.mjs). Any PR but
+//                         the sprint's own; --repo <owner/name> for another repo's.
 //   ... take-from LOGIN[,LOGIN] [--undo]  The person said the sprint may also take issues assigned to
 //                         these developers (e.g. "and Andrew's"): they count as the person's own for
 //                         `next`, `begin` and the parent rule. Only on the person's word, never on a guess.
@@ -550,7 +551,7 @@ function openTree() {
 
 // Why an issue somebody else opened in this public repo waits for the owner's yes, or null (the
 // owner, 2026-12-24). It holds for a named issue too: only `approve` lets one through.
-const approvedByOwner = (s, n) => (s?.outsideOk || []).some(a => a.n === n);
+const approvedByOwner = (s, n) => (s?.outsideOk || []).some(a => a.n === n && !a.repo); // another repo's #n is not this one's
 const heldBack = (n, tree, s) => outsideWhy({ author: tree.get(n)?.author, owner: OWNER, isPrivate: tree.isPrivate, approved: approvedByOwner(s, n) });
 
 // What strangers have open (in a private repo, only Dependabot): { list: [{ n, kind, who, approved }], prsRead }.
@@ -1588,13 +1589,20 @@ if (action === 'approve') {
   const numbers = parseIssues(process.argv[3]), said = (opt('said') || '').trim();
   if (!numbers.length || !said) { console.log('usage: sprint.mjs approve 12[,34] --said "<the owner\'s own words, from this conversation>"'); process.exit(1); }
   const merge = flag('merge') ? (opt('merge') || '').toLowerCase() : '';
-  if (flag('merge') && (!/^[0-9a-f]{40}$/.test(merge) || numbers.length !== 1 || numbers[0] === Number(s.pr))) {
+  // Another repo's PR (its number may be the sprint's own here): kept with the repo's name, and only for a merge.
+  const named = flag('repo') ? opt('repo') || '' : null;
+  if (named !== null && (!/^[\w.-]+\/[\w.-]+$/.test(named) || !flag('merge'))) {
+    console.log('--repo takes <owner/name>, together with --merge. Nothing was recorded.');
+    process.exit(1);
+  }
+  const other = named && named.toLowerCase() !== REPO.toLowerCase() ? named : '';
+  if (flag('merge') && (!/^[0-9a-f]{40}$/.test(merge) || numbers.length !== 1 || (!other && numbers[0] === Number(s.pr)))) {
     console.log('--merge takes the full 40-character commit that was reviewed, for one PR, and never the sprint\'s own. Nothing was recorded.');
     process.exit(1);
   }
-  s.outsideOk = [...(s.outsideOk || []).filter(a => !numbers.includes(a.n)), ...numbers.map(n => ({ n, said: said.slice(0, 200), at: new Date().toISOString(), ...(merge ? { merge } : {}) }))];
+  s.outsideOk = [...(s.outsideOk || []).filter(a => !numbers.includes(a.n) || (a.repo || '').toLowerCase() !== other.toLowerCase()), ...numbers.map(n => ({ n, said: said.slice(0, 200), at: new Date().toISOString(), ...(merge ? { merge } : {}), ...(other ? { repo: other } : {}) }))];
   writeState(s);
-  console.log(`the owner said yes to ${numbers.map(n => `#${n}`).join(' ')} ("${said.slice(0, 200)}"): this sprint may work on ${numbers.length === 1 ? 'it' : 'them'}${merge ? `, and merge it at ${merge.slice(0, 7)}` : ''}`);
+  console.log(`the owner said yes to ${numbers.map(n => `${other}#${n}`).join(' ')} ("${said.slice(0, 200)}"): this sprint may ${other ? '' : `work on ${numbers.length === 1 ? 'it' : 'them'}`}${merge ? `${other ? '' : ', and '}merge it at ${merge.slice(0, 7)}` : ''}`);
   process.exit(0);
 }
 

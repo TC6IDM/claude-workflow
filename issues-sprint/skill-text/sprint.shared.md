@@ -185,7 +185,9 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
      `{{PREFIX}}-issues` skill ("Working somebody else's PR"): read, try, improve, review on the
      PR, CI, approve. **Merging needs its own yes**, after the report, recorded with
      `sprint.mjs approve N --merge <commit>`: the guard then lets that one merge through and no
-     other. During a sprint, that is the only time its commits, comments and approval go anywhere but the sprint's own branch.
+     other. **Any other PR the owner says to merge** (Claude's own in another repo, the library's
+     included; the owner, 2026-12-27) goes the same way, with `--repo <owner/name>` for another
+     repo's. The sprint's own PR stays theirs to merge. During a sprint, that is the only time its commits, comments and approval go anywhere but the sprint's own branch.
 2. **Choose** the first one that fits. Skip it (`sprint.mjs skip N --why "…"`)
    when it needs:
    - a **live application** on a real job site (`status:needs-site`, or a fix

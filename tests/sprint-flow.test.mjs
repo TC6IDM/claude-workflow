@@ -320,6 +320,11 @@ test("in a public repo nothing is started on an issue or PR the owner did not op
     assert.ok(!t.state().outsideOk.some(a => a.n === 41));
     assert.equal(t.sprint('approve', '41', '--merge', sha, ...yes).status, 0);
     assert.equal(t.state().outsideOk.find(a => a.n === 41).merge, sha);
+    // Another repo's PR is kept apart from this repo's number, and only a merge can name one.
+    assert.equal(t.sprint('approve', '7', '--repo', 'me/library', '--said', 'yes').status, 1);
+    r = t.sprint('approve', '41', '--merge', 'b'.repeat(40), '--repo', 'me/library', '--said', 'merge the library one');
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(t.state().outsideOk.filter(a => a.n === 41).map(a => [a.repo ?? null, a.merge]), [[null, sha], ['me/library', 'b'.repeat(40)]]);
   } finally { t.done(); }
 });
 
