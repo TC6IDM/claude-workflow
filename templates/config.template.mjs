@@ -32,6 +32,7 @@ export const ANDROID_MAC = false;                               // true: the And
 export const STORE_COMPLIANCE = false;                          // true: the App Store and Google Play checklists, with their checker agent
 export const LOCALES_SKILL = false;                             // true: the translations skill (check, add and retire strings in every language), with its agent
 export const RESEARCH_SKILL = false;                            // true: the overnight research run (every finding filed as an issue awaiting a decision)
+export const DESIGN_PARTS_SKILL = false;                        // true: design parts to pick from (nav bars, footers, palettes, font pairings, hero media, voice) and studying a design you admire, from Hallmark v1
 
 // What a finished issue's commit must pass: `sprint.mjs finish` runs each check whose `paths` (a pattern;
 // none = always) match a changed file, and refuses while one fails. Keep them short: minutes, not the full suite.
