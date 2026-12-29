@@ -46,6 +46,7 @@ if (args[0] === 'api' && /issues\/\d+\/labels/.test(line)) {
   save(); out([]);
 }
 if (args[0] === 'api' && /check-runs/.test(line)) out({ check_runs: g.checks || [] });
+if (args[0] === 'api' && /pulls\/\d+ --jq \.head\.sha/.test(line)) out(g.head || '');
 if (args[0] === 'project' && args[1] === 'item-list') out({ items: Object.keys(g.issues).map(k => ({ id: 'card' + k, size: 'S', content: { number: Number(k) } })) });
 if (args[0] === 'project' && args[1] === 'field-list') out({ fields: [{ id: 'usagefield', name: 'Usage %' }] });
 if (args[0] === 'project' && args[1] === 'view') out('project1');
@@ -325,6 +326,32 @@ test("in a public repo nothing is started on an issue or PR the owner did not op
     r = t.sprint('approve', '41', '--merge', 'b'.repeat(40), '--repo', 'me/library', '--said', 'merge the library one');
     assert.equal(r.status, 0, r.out);
     assert.deepEqual(t.state().outsideOk.filter(a => a.n === 41).map(a => [a.repo ?? null, a.merge]), [[null, sha], ['me/library', 'b'.repeat(40)]]);
+  } finally { t.done(); }
+});
+
+test('the sprint\'s own PR: a yes to merging it is taken only at its newest commit, with every check passed', () => {
+  const t = setup({ issues: two() });
+  try {
+    assert.equal(t.sprint('start', '--new').status, 0);
+    t.state({ pr: 40 });
+    const sha = 'a'.repeat(40), green = { name: 'web', status: 'completed', conclusion: 'success' };
+    const ask = () => t.sprint('approve', '40', '--merge', sha, '--said', 'merge it');
+    for (const [gh, why] of [
+      [{ head: 'b'.repeat(40), checks: [green] }, /newest commit is bbbbbbb/],
+      [{ head: sha, checks: [] }, /no check has run/],
+      [{ head: sha, checks: [green, { name: 'mac', status: 'queued', conclusion: null }] }, /still running/],
+    ]) {
+      t.gh(gh);
+      const r = ask();
+      assert.equal(r.status, 1, r.out);
+      assert.match(r.out, why);
+      assert.match(r.out, /Nothing was recorded/);
+    }
+    assert.ok(!t.state().outsideOk?.length);
+    t.gh({ head: sha, checks: [green] });
+    const r = ask();
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(t.state().outsideOk.map(a => [a.n, a.merge, a.own]), [[40, sha, true]]);
   } finally { t.done(); }
 });
 

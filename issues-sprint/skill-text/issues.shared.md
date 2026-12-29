@@ -72,7 +72,7 @@ The whole process, every time, however small the change (the owner, 2026-12-24):
     so the author keeps the credit. Moved since: back to 7. While a sprint runs, the guard refuses every
     merge but this one: record the yes first (`sprint.mjs approve N --merge <sha> --said "<their words>"`,
     the full commit that was read), then that exact command, alone, with `-R <owner>/<repo>` after the
-    number if needed. The sprint's own PR stays the owner's to merge.
+    number if needed. The sprint's own PR goes the same way, once its checks have passed.
 11. **Afterwards:** the issue it fixes is closed, `main`'s CI is green, the board is tidied, `main` is
     merged into the branch in hand, and the worktree and its local branches are gone. If `main` broke, tell the
     owner at once and offer the revert.

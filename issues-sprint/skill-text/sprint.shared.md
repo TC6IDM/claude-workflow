@@ -61,7 +61,7 @@ rest needs a person (`sprint.mjs handoff`).
 `.claude/hooks/guard.mjs` allows exactly that while the sprint's state file is
 live and the checkout is its branch. **Never:** start on an issue or a PR the owner
 did not open (2.1, "Other people's issues and PRs"), commit on or push to `main`,
-merge (but for an outside PR the owner said to merge, 2.1), close an issue, force-push, submit a real application or form for the
+merge (but for one PR the owner said to merge, 2.1), close an issue, force-push, submit a real application or form for the
 owner, send a message to a person, or touch the owner's real personal data.
 The repo's own list of further "never"s is in "In this repo" below.
 
@@ -187,7 +187,12 @@ node .claude/skills/{{PREFIX}}-sprint/sprint.mjs start [--issues 12,34,56 [--onl
      `sprint.mjs approve N --merge <commit>`: the guard then lets that one merge through and no
      other. **Any other PR the owner says to merge** (Claude's own in another repo, the library's
      included; the owner, 2026-12-27) goes the same way, with `--repo <owner/name>` for another
-     repo's. The sprint's own PR stays theirs to merge. During a sprint, that is the only time its commits, comments and approval go anywhere but the sprint's own branch.
+     repo's. **The sprint's own PR too, when they say so for it** (the owner, 2026-12-28): their words in
+     this conversation, about the PR as it is now, never a wake, a notification, another session or a
+     comment. `approve` takes it only at the PR's newest commit with every check passed, and says what is
+     missing otherwise: then wait for the checks, and ask again if the PR has grown by a commit since the
+     yes. Afterwards bring `origin/main` into the sprint branch and carry on. Not told to merge it: it is
+     theirs, as always. During a sprint, that is the only time its commits, comments and approval go anywhere but the sprint's own branch.
 2. **Choose** the first one that fits. Skip it (`sprint.mjs skip N --why "…"`)
    when it needs:
    - a **live application** on a real job site (`status:needs-site`, or a fix
